@@ -757,9 +757,24 @@ function makeCues(all, sc) {
 }
 
 // ---------- fixed CTA scene (DESIGN.md 6.1) ----------
+// CTA mode from reel.json cta: { cm: comment mode?, kw: the keyword (upper case), word: the word that starts beat B }.
+// mode "comment" (default) reads the keyword from the CTA line (Comment "SEND" ...) unless cta.keyword is set.
+function ctaMode(sc, cfg) {
+  const cm = (cfg.mode || "comment") === "comment";
+  let kw = cfg.keyword;
+  if (cm && !kw) { const m = String(sc.line || "").match(/comment\s+["“']([^"”']+)["”']/i); kw = m && m[1]; }
+  if (cm && !kw) throw new Error(`${sc.id}: CTA mode "comment" needs a keyword: put Comment "KEYWORD" in the CTA line or set reel.json cta.keyword (or cta.mode "follow")`);
+  return { cm, kw: cm ? String(kw).toUpperCase() : null, word: cfg.follow || (cm ? "comment" : "follow") };
+}
+// the CTA's beat-B rows: [urlTop, ftTop, btnTop] (comment mode has no URL row, so the line and button move up)
+const ctaRows = (RH, cm) => { const u = 370 + RH + 5 + 48; return cm ? [u, u + 12, u + 124] : [u, u + 102, u + 214]; };
 // cfg: { url, trust: [{ text, kind: "x" | undefined, word }...] (all but the last go on top, the last under the device),
 //        device?: (id, ox, oy) => svg  (default laptop; false = no device), glyph?: laptop screen glyph fn or a GLYPHS name ("merge" | "fan"), shotH?: crop height of repo-header.png at 2560 wide,
-//        follow?: word that starts "Follow for more useful tools" (default "follow") }
+//        mode?: "comment" (default) | "follow", keyword?: the Comment keyword (default: read from the CTA line,
+//        Comment "SEND" ...), follow?: the word that starts beat B (default "comment" / "follow") }
+// mode "comment" (DESIGN.md 6.1, the channel's default since FreeLLMAPI): repo window, "Comment KEYWORD" with the lime
+// underline under the keyword, and the cursor clicks Comment -> Commented; no URL plate (the link goes out by DM).
+// mode "follow": the v3 layout, URL plate + "Follow for more useful tools" + Follow -> Following.
 // The last trust item may carry code: ["line", ...] (e.g. the install command): beat A then moves up to make room
 // and a Terminal window under that plate types the lines in while its sentence is spoken.
 function ctaScene(sc, cfg) {
@@ -767,7 +782,7 @@ function ctaScene(sc, cfg) {
   const items = cfg.trust || [];
   const top = items.slice(0, -1), bottom = items[items.length - 1];
   const RW = 964 - 5, RH = Math.round((RW * (cfg.shotH || 1300)) / 2560);
-  const urlTop = 370 + RH + 5 + 48, ftTop = urlTop + 102, btnTop = urlTop + 214;
+  const M = ctaMode(sc, cfg), [urlTop, ftTop, btnTop] = ctaRows(RH, M.cm);
   const r2 = (n) => Math.round(n * 100) / 100;
   // beat A: trust plates pop on their words, the device sits between them
   // (device: false drops the device; all plates stack, then the code window if any, centred in the field)
@@ -808,25 +823,25 @@ function ctaScene(sc, cfg) {
       tl.fromTo("#${p}-cl${i}", { x: -12, opacity: 0 }, { x: 0, opacity: 1, duration: 0.18, ease: "power2.out" }, ${r2(c + 0.3 + i * 0.16)});`; });
     }
   }
-  // beat B: repo, URL, follow line, the Follow button gets clicked
-  const B = r2(at(cfg.follow || "follow") + 0.02);
-  if (dur < B + 2.6) throw new Error(`${sc.id}: scene too short for the follow click (dur ${dur}, needs ${r2(B + 2.6)})`);
+  // beat B: repo, URL (follow mode), the CTA line, the Comment / Follow button gets clicked
+  const B = r2(at(M.word) + 0.02);
+  if (dur < B + 2.6) throw new Error(`${sc.id}: scene too short for the ${M.cm ? "comment" : "follow"} click (dur ${dur}, needs ${r2(B + 2.6)})`);
   const htmlB =
     `<div id="${p}-repo" class="win" style="left:58px;top:370px;width:964px;height:${RH + 5}px">` +
     `<img src="${cfg.shot || "assets/shots/repo-header.png"}" alt="" style="position:absolute;left:0;top:0;width:${RW}px;height:${RH}px"></div>` +
-    `<div class="ctr" style="top:${urlTop}px"><div id="${p}-url" class="url">${cfg.url}</div></div>` +
-    `<div class="ctr" style="top:${ftTop}px"><div id="${p}-ft" class="ftxt">Follow for more <span class="hl"><i id="${p}-ul"></i><b>useful tools</b></span></div></div>` +
+    (M.cm ? "" : `<div class="ctr" style="top:${urlTop}px"><div id="${p}-url" class="url">${cfg.url}</div></div>`) +
+    `<div class="ctr" style="top:${ftTop}px"><div id="${p}-ft" class="ftxt">${M.cm ? "Comment " : "Follow for more "}<span class="hl"><i id="${p}-ul"></i><b>${M.cm ? M.kw : "useful tools"}</b></span></div></div>` +
     `<div id="${p}-btn" class="btn" style="left:330px;top:${btnTop}px">` +
-    `<div id="${p}-bA" class="bst on"><svg width="58" height="40" viewBox="0 0 58 40">${tagInner("plus")}</svg><span>Follow</span></div>` +
-    `<div id="${p}-bB" class="bst off"><svg width="58" height="40" viewBox="0 0 58 40">${tagInner()}</svg><span>Following</span></div></div>` +
+    `<div id="${p}-bA" class="bst on"><svg width="58" height="40" viewBox="0 0 58 40">${tagInner("plus")}</svg><span>${M.cm ? "Comment" : "Follow"}</span></div>` +
+    `<div id="${p}-bB" class="bst off"><svg width="58" height="40" viewBox="0 0 58 40">${tagInner()}</svg><span>${M.cm ? "Commented" : "Following"}</span></div></div>` +
     `<svg id="${p}-cur" class="cursor" width="46" height="62" viewBox="0 0 46 62" style="left:700px;top:${btnTop + 62}px">${POINTER}</svg>`;
   const b = (d) => r2(B + d);
   anim += `
       tl.to(q("#${p}-a, #${p}-ga"), { opacity: 0, duration: 0.25, ease: "power1.in" }, ${b(-0.22)});
       gsap.set(q("#${p}-b, #${p}-gb"), { opacity: 0 });
       tl.set(q("#${p}-b, #${p}-gb"), { opacity: 1 }, ${B});
-      tl.fromTo("#${p}-repo", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "power3.out" }, ${b(0.03)});
-      fadeUp("#${p}-url", ${b(0.28)}, 14, 0.35);
+      tl.fromTo("#${p}-repo", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "power3.out" }, ${b(0.03)});${M.cm ? "" : `
+      fadeUp("#${p}-url", ${b(0.28)}, 14, 0.35);`}
       fadeUp("#${p}-ft", ${b(0.48)}, 16, 0.4);
       wipe("#${p}-ul", ${b(0.88)}, 0.4);
       tl.fromTo("#${p}-btn", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.4, ease: "power2.out" }, ${b(1.03)});
@@ -860,8 +875,9 @@ function ctaRects(cfg) {
 // o = { inbound: the plan's handoff into this scene (P.inbound("cta")), or null for no cut; cam: P.cam("cta") }.
 // The handoff lands as the first trust plate (its name rises on its word); later plates wipe in on their words; the
 // device slides in and its glyph draws; a Terminal (last item's code) wipes in on that item's word and types. On the
-// follow word everything clears and the Terminal's frame (else the first plate's) grows into the repo window, then the
-// URL, "Follow for more useful tools" (fixed text), the underline and the Follow click.
+// comment / follow word everything clears and the Terminal's frame (else the first plate's) grows into the repo window,
+// then "Comment KEYWORD" (mode "comment", the default; no URL) or the URL + "Follow for more useful tools" (mode
+// "follow"), the underline and the button click (ctaMode: cfg.mode, cfg.keyword, cfg.follow).
 // Scene file: module.exports = (L, s, reel) => { const P = require("./_plan.cjs"); return L.ctaCut(s, reel, { inbound: P.inbound("cta"), cam: P.cam("cta") }); };
 function ctaCut(sc, reel, o = {}) {
   const { p, dur } = sc, at = sc.at, cfg = reel.cta || {}, h = o.inbound || null;
@@ -871,7 +887,10 @@ function ctaCut(sc, reel, o = {}) {
     throw new Error(`${sc.id}: the inbound handoff lands on [${h.B}], but the first trust plate is [${R.n1}]: use L.ctaRects(reel.cta).n1 as its rect in _plan.cjs`);
   const code = bottom.code, noDev = !R.device;
   const plates = [...top.map((it, i) => ({ it, id: `${p}-n${i + 1}`, r: R.tops[i] })), { it: bottom, id: `${p}-pc`, r: R.pc }];
-  const urlTop = 370 + R.RH + 5 + 48, ftTop = urlTop + 102, btnTop = urlTop + 214;
+  const M = ctaMode(sc, cfg), [urlTop, ftTop, btnTop] = ctaRows(R.RH, M.cm);
+  const ftWords = M.cm
+    ? `${kword("Comment")} <span class="hl"><i id="${p}-ul"></i><b>${M.kw.split(/\s+/).map(kword).join(" ")}</b></span>`
+    : `${["Follow", "for", "more"].map(kword).join(" ")} <span class="hl"><i id="${p}-ul"></i><b>${kword("useful")} ${kword("tools")}</b></span>`;
   const htmlA = plates.map((x) => plate(x.id, x.r[0], x.r[1], 500, x.it.text, x.it.kind)).join("") +
     (code ? appWinC(`${p}-code`, ...R.code, "Terminal",
       code.map((l, i) => `<div class="code" style="left:26px;top:${62 + i * R.LH}px;font-size:${R.FS}px">${typed(`${p}-cl${i}`, l)}</div>`).join("")) : "");
@@ -879,11 +898,11 @@ function ctaCut(sc, reel, o = {}) {
   const htmlB =
     `<div id="${p}-repo" class="win" style="left:58px;top:370px;width:964px;height:${R.RH + 5}px">` +
     `<img id="${p}-shot" src="${cfg.shot || "assets/shots/repo-header.png"}" alt="" style="position:absolute;left:0;top:0;width:${R.RW}px;height:${R.RH}px"></div>` +
-    `<div class="ctr" style="top:${urlTop}px"><div id="${p}-url" class="url">${reel.url || cfg.url}</div></div>` +
-    `<div class="ctr" style="top:${ftTop}px"><div id="${p}-ft" class="ftxt">${["Follow", "for", "more"].map(kword).join(" ")} <span class="hl"><i id="${p}-ul"></i><b>${kword("useful")} ${kword("tools")}</b></span></div></div>` +
+    (M.cm ? "" : `<div class="ctr" style="top:${urlTop}px"><div id="${p}-url" class="url">${reel.url || cfg.url}</div></div>`) +
+    `<div class="ctr" style="top:${ftTop}px"><div id="${p}-ft" class="ftxt">${ftWords}</div></div>` +
     `<div id="${p}-btn" class="btn" style="left:330px;top:${btnTop}px">` +
-    `<div id="${p}-bA" class="bst on"><svg width="58" height="40" viewBox="0 0 58 40">${tagInner("plus")}</svg><span>Follow</span></div>` +
-    `<div id="${p}-bB" class="bst off"><svg width="58" height="40" viewBox="0 0 58 40">${tagInner()}</svg><span>Following</span></div></div>` +
+    `<div id="${p}-bA" class="bst on"><svg width="58" height="40" viewBox="0 0 58 40">${tagInner("plus")}</svg><span>${M.cm ? "Comment" : "Follow"}</span></div>` +
+    `<div id="${p}-bB" class="bst off"><svg width="58" height="40" viewBox="0 0 58 40">${tagInner()}</svg><span>${M.cm ? "Commented" : "Following"}</span></div></div>` +
     `<svg id="${p}-cur" class="cursor" width="46" height="62" viewBox="0 0 46 62" style="left:700px;top:${btnTop + 62}px">${POINTER}</svg>`;
   const land = h ? h.inDur : 0;
   // beat A: the first plate is the landing (only its name rises), the rest wipe in on their words; device between them
@@ -916,8 +935,8 @@ function ctaCut(sc, reel, o = {}) {
       type("#${p}-cl${i}", ${r2(tCode + i * 0.1)}, 0.006);`).join("");
   }
   // beat B: on the follow word everything clears; the Terminal's frame (else the first plate's) grows into the repo window
-  const B = r2(at(cfg.follow || "follow") + 0.02), gDur = 0.5, tRepo = r2(B + gDur), b = (d) => r2(B + d);
-  if (dur < B + 2.8) throw new Error(`${sc.id}: scene too short for the follow click (dur ${dur}, needs ${r2(B + 2.8)})`);
+  const B = r2(at(M.word) + 0.02), gDur = 0.5, tRepo = r2(B + gDur), b = (d) => r2(B + d);
+  if (dur < B + 2.8) throw new Error(`${sc.id}: scene too short for the ${M.cm ? "comment" : "follow"} click (dur ${dur}, needs ${r2(B + 2.8)})`);
   const src = code ? R.code : R.n1, srcSel = code ? `#${p}-code` : `#${plates[0].id}`;
   const others = plates.filter((x) => code || x !== plates[0]).map((x) => `#${x.id}`);
   anim += (others.length ? `
@@ -931,12 +950,12 @@ function ctaCut(sc, reel, o = {}) {
       morph("${p}-mi", ${js(src)}, ${js(R.repo)}, ${B}, ${gDur}, E.inOut);
       tl.set("#${p}-mi", { opacity: 0 }, ${tRepo}); tl.set("#${p}-b", { opacity: 1 }, ${tRepo});
       gsap.set("#${p}-cur", { opacity: 0 });
-      wipeIn("#${p}-shot", ${tRepo}, 0.55);
-      wipeIn("#${p}-url", ${b(0.6)}, 0.45);
+      wipeIn("#${p}-shot", ${tRepo}, 0.55);${M.cm ? "" : `
+      wipeIn("#${p}-url", ${b(0.6)}, 0.45);`}
       kin("#${p}-ft", ${b(0.72)}, 0.09, 0.55);
       wipe("#${p}-ul", ${b(1.1)}, 0.42);
       wipeIn("#${p}-btn", ${b(1.2)}, 0.42);
-      // the cursor glides in on a gentle arc and clicks Follow
+      // the cursor glides in on a gentle arc and clicks Comment (or Follow)
       tl.set("#${p}-cur", { opacity: 1 }, ${b(1.5)});
       tl.fromTo("#${p}-cur", { x: 170 }, { x: 0, duration: 0.7, ease: E.out }, ${b(1.5)});
       tl.fromTo("#${p}-cur", { y: 150 }, { y: 0, duration: 0.7, ease: E.outQ }, ${b(1.5)});

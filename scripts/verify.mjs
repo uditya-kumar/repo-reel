@@ -1,5 +1,5 @@
 // Step 10. Build scenes, run the strict check, and snapshot scenes for side-by-side review with v3.
-// Usage: node verify.mjs <projectDir> [--no-snap] [--dense] [--cuts] [--scenes 05,11] [--small] [--infos]
+// Usage: node verify.mjs <projectDir> [--no-snap] [--dense] [--cuts] [--scenes 05,11] [--small] [--infos] [--allow-sparse-open]
 // --no-snap: build + check only (no snapshots): the fast loop when a fix only needs the check to pass.
 // --small: smaller contact-sheet tiles (240 x 427 instead of 360 x 640) for re-checks after a fix.
 // Fails on any build check, check error or warning. The check runs as JSON and only its errors and warnings are
@@ -11,8 +11,12 @@
 // on the handoff's t0 .. land when _plan.cjs has one, else around the scene start (implode, hold cut, fade).
 // --scenes limits the snapshots to some scenes (numbers, ids or line keys; --cuts: the cuts into or out of them); the
 // check still runs on the whole project.
+// Frame-0 check (DESIGN.md 6.0): after the check, one snapshot at 0.5 s; at least 1.5% of the field (x 24-1056,
+// y 270-1340) must be line work (luma > 110), so the hook's main object is on screen by then. Fails below that.
+// --allow-sparse-open skips the failure (only when the user wants a deliberately empty opening).
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { SKILL, projectDir, need, rd, run, hf, r2, ok, fail } from "./_common.mjs";
 
@@ -72,6 +76,26 @@ for (const f of F) {
 if (J.saved && J.saved.report) console.log(`  full report: ${J.saved.report}`);
 if (!J.ok) fail("check failed. Fix every error and warning, then run verify again.");
 ok("check clean");
+
+// ---- frame-0 check (DESIGN.md 6.0): the hook's main object is on screen by 0.5 s ----
+{
+  const AT = 0.5, MIN = 1.5, F0 = path.join(dir, "snaps/frame0");
+  fs.rmSync(F0, { recursive: true, force: true });
+  console.log(`\n── frame-0 check (line work in the field at ${AT} s, needs ≥ ${MIN}%)`);
+  hf(["snapshot", "--at", String(AT), "--no-end", "--timeout=30000", "-o", "snaps/frame0"], { cwd: dir, capture: true });
+  const png = fs.existsSync(F0) && fs.readdirSync(F0).find((f) => /^frame-\d+-at-[\d.]+s\.png$/.test(f));
+  if (!png) fail(`frame-0 check: no snapshot at ${AT} s in ${F0}`);
+  const r = spawnSync("ffmpeg", ["-v", "error", "-i", path.join(F0, png), "-frames:v", "1", "-vf",
+    "scale=1080:1920,crop=1032:1070:24:270,scale=516:535,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 16 << 20 });
+  if (r.status !== 0 || !r.stdout || !r.stdout.length) fail(`frame-0 check: ffmpeg couldn't read ${png}\n${String(r.stderr || "").slice(-500)}`);
+  let lit = 0;
+  for (const v of r.stdout) if (v > 110) lit++;
+  const pct = r2((100 * lit) / r.stdout.length);
+  const msg = `field ${pct}% drawn at ${AT} s (${path.join(F0, png)}). Reference at 0.5 s: AlterSend 4.2%, GPU Unlock 2.8%, 744B 2.1% opened full; Graphify 0.6%, DeepInfer 0.4% opened on an empty grid.`;
+  if (pct >= MIN) ok(`frame-0: ${msg}`);
+  else if (argv.includes("--allow-sparse-open")) console.log(`  ⚠ frame-0 (allowed by --allow-sparse-open): ${msg}`);
+  else fail(`frame-0 check failed: ${msg}\n  Fix: draw the hook's main object (and its number) at frame 0, or finish its entrance by ${AT} s; only secondary parts may draw in after (DESIGN.md 6.0, 7 "First frame").`);
+}
 
 // ---- snapshots ----
 // tile frames [{ f, t }] into one contact sheet: left to right, top to bottom, `cols` to a row, each at 360 x 640

@@ -161,7 +161,9 @@ Tags pop on the spoken key word.
 A flat bar 68px tall: `hi` fill, 2.5px ink outline, square corners, Inter 600 30px all caps with 22px left padding, and a tag on the right. Use it for feature lists, checklist rows and trust points ("NO SERVER ✕", "RUNS ON YOUR PC ✓"). Standard widths are 500px (centred at x 290) or 616px in checklist rows.
 
 ### 5.7 Screenshots and product images
-- Real product images and screenshots (app UI, README diagrams, docs pages, demo frames, example outputs) can appear in any scene wherever they explain the beat better than a drawing, alone or combined with iso objects, plates and labels. They're part of the open layout, not limited to the meet beat.
+- Real product images and screenshots (app UI, README diagrams, docs pages, demo frames, example outputs) can appear in how it works, the extras and the CTA, wherever they explain the beat better than a drawing, alone or combined with iso objects, plates and labels.
+- **Not in the hook, twist or meet scenes (before ≈ 12s; 6.0):** a dense page during the opening is a reason to swipe. The exception is a frame of real footage that *is* the hook or twist result (a demo GIF frame showing the zebra clip opening at its moment): crop it tight to the one thing it proves and keep it under 1.5s of reading.
+- Each screenshot proves one claim: zoom onto the part the line names (`zoomIn`, a trim box on the word) rather than showing a whole page to read.
 - Show the real UI, flat and frontal, inside a plain **2.5px ink outline**. No shadow, rotation, perspective or rounded corners.
 - **Title bars:**
   - **Allowed:** the app's own title bar when it is part of the captured image (the screenshot includes the real window chrome).
@@ -202,12 +204,28 @@ Every app window the reel draws (Claude Code, the app a tool builds or clones, a
 
 ## 6. Scene patterns (examples, not a mapping)
 
+### 6.0 The first 12 seconds (channel data, Nov 2026)
+The script comes from `/repo-script` in a fixed order: **[Hook] → [Twist] → [Meet] → [How it works] → [Extras] → [CTA]**. The opening scenes follow the channel's own Instagram numbers:
+- Skip rate correlated −0.63 with views.
+- On the top four reels the beat after the hook lost 22–31 points of retention at about 3 points per second. The "how it works" body lost only about 0.5 points per second.
+
+So the visuals at 0–12s carry the reel:
+- **Hook scene, frame 0:** the hook's main object, and its number if the hook has one, is on screen by **0.5s**. Either it's already drawn at frame 0, or its entrance completes by 0.5s. Only secondary parts may draw in after: leaders, labels, tubes, packets, a second object. Never open on an empty grid that draws itself in.
+  - Measured on past renders at 0.5s, as the share of the field (x 24–1056, y 270–1340) that is line work:
+    - **opened full, low skip rates:** AlterSend 4.2% ("500 GB" printed on the laptop at frame 0), GPU Unlock 2.8%, 744B 2.1% (cube labelled "744B PARAMETERS" by 1s)
+    - **opened sparse:** Graphify 0.6%, OpenCreator 0.5%, Harness² 0.5%, DeepInfer 0.4%
+  - `verify.mjs` fails below **1.5%** (the frame-0 check, WORKFLOW 10).
+- **Twist scene (≈ 4–10s):** the twist is the most surprising true fact, and it decides whether viewers stay through the costliest stretch. Show it as **proof drawn as a mechanism or a result**, not as a screenshot (the "twist" pattern below).
+- **Meet scene (≈ 1.5–2.5s):** Meet is one short clause ("Meet AlterSend, a free, open-source app."). Its scene is a quick name reveal that hands straight into the how-it-works scene (the "meet" pattern below). **No README, web page or dense screenshot before about 12s.** The old meet scene put one at 5–10s, the stretch that lost 2–3.5 points per second.
+- Real screenshots belong in how it works and extras, as proof (zoomed onto the part that shows the claim, 1.5s or less of reading time), and in the CTA.
+
 These are proven patterns from v3. A beat may use one, combine two, or use a new layout entirely, as long as it keeps the grid, the centring, the empty space and the no-overlap rules (section 4). A pattern a reel invents joins this table by SKILL.md rule 8.
 
 | Type | v3 example | Layout |
 |---|---|---|
-| **hook** | "Wi-Fi + mobile data on your PC" | Two source objects at the top (left/right), a "+" between, lime block arrows converging on the user's device below. Margin labels with leaders. |
-| **meet** | MultiPath tray app | Real app screenshot on one side, 2–3 feature plates with check tags on the other, one margin label pointing into the screenshot. |
+| **hook** | "Wi-Fi + mobile data on your PC" | Two source objects at the top (left/right), a "+" between, lime block arrows converging on the user's device below. Margin labels with leaders. **The main object and the hook's number are on screen by 0.5s (6.0).** AlterSend: laptop with "500 GB" printed on it, globe and phone already drawn at frame 0; the transfer arc draws after. |
+| **twist** (6.0) | "They can download it right in their browser" (AlterSend); "keeps the model on your SSD instead of RAM" (Colibri) | The hook's object stays or match-cuts into the scene; the surprising fact lands **as a visible result or mechanism**, on its word. Examples: a browser window on the receiving phone fills with the file while an "APP" plate gets an X tag; the model cube sits on an SSD while a RAM stick stays empty, then only a few expert cubes light up; two 10 Mbps bars add up to a lime 20. One idea, built in 1–3 moves, no screenshot. |
+| **meet** (6.0) | "Meet AlterSend, a free, open-source app." | A quick name reveal of about 1.5–2.5s: the product's logo or app icon (`assets/logos/`, or a crafted mark) with a name plate (`plateIn`), and an optional "FREE · OPEN SOURCE" caps label, centred in the field. On the next line's first word the plate or icon match-cuts into the first object of how it works (its window, device or engine). No README, no web page, no feature plates. The features are said and shown in how it works. |
 | **mechanism** | virtual adapter catches all traffic | 2–3 app windows at the top, a central "engine" object (board or chip), tubes from the apps into the engine, packets flowing, then outputs to the destinations below. |
 | **decision** | picks the network with the most speed | Input window → engine → two branches; gauges under each destination; packets go to the better branch and its tag pops; the gauges update. |
 | **math / compare** | 10 + 10 ≈ 20 Mbps | Two isometric bars with numbers above, a "+", a lime block arrow, then the combined result bar in lime. |
@@ -218,7 +236,7 @@ These are proven patterns from v3. A beat may use one, combine two, or use a new
 | **input → real result** (OpenCreator) | upload a video, choose a language → subtitles, dubbing | Inputs at the top (media card, a window whose value flips), tubes merging into the real product screenshot below, packets flowing in, highlight boxes landing on the result tabs on their words. |
 | **two-way sync** (OpenCreator) | agent and workspace stay in sync | Real agent panel above, drawn Workspace window below, two tubes between them: packets run down one (the agent's change moves a slider) and up the other (a cursor drags a slider by hand); on "sync" the panel's synced rows get highlight boxes and an "In sync" plate ticks. |
 | **version history** (OpenCreator) | every change saves a new version | Version layers drop onto a stack one per change, the new one gets a tag; on "compare" the stack explodes along z so each version is visible, with NEW / EARLIER leaders. |
-| **trust + CTA** | no server, no account / follow | Beat A: 2 X-plates + device + 1 check-plate. Beat B: CTA frame (section 6.1). |
+| **trust + CTA** | no server, no account / comment | Beat A (optional, only when the CTA line names trust points): 2 X-plates + device + 1 check-plate. Beat B: CTA frame (section 6.1), Comment mode by default. |
 | **match-cut chain** (HarnessRouter) | the whole reel | No scene fades out: each scene's main window shrinks or grows into the next scene's first object (window → window, window → plate, plate → lane end). The cuts are planned in one place (`_plan.cjs`, section 7 "Handoffs"). |
 | **value switch** (HarnessRouter) | change `codex` to `claude-code` | The real request field types the first value and traffic runs down its lane. On "change" the value backspaces and retypes, the lime lane retracts and redraws to the new target, its tag moves, and a trim box rings the field on the word that names it. |
 | **split → merge → grow** (HarnessRouter) | each session gets its own workspace | One plate splits into three (y steps of 210) that each get an arrow and a sealed workspace. On the next clause they merge back, and the survivor's outline grows into a window (an in-scene morph) that then fills on its words. |
@@ -229,8 +247,8 @@ These are proven patterns from v3. A beat may use one, combine two, or use a new
 | **detail lens** (Paseo) | check their progress | A trim box draws on a small region of a screenshot (a phone's Working list), then its outline lifts out as a morph frame and opens into a magnified inset beside it (`lensIn`), with a kinetic label. It closes back (`lensOut`) before the next beat. |
 | **stretch tether** (Paseo) | manage them from your phone, even when you're away | Desktop window above, phone below, tied by a live lime tube with pulses. On "away" the phone slides off to the side while the tube re-routes with it, still pulsing (`stretch`), and a dimension line measures the gap with a label (AWAY FROM YOUR DESK). |
 | **implode to a seed** (UncensoredAi) | "But here's the catch" | A turn in the argument. The whole frame shrinks into one lime point at the cut and leaves it there as a seed. The next scene opens on that seed: it pings, and sparks draw the scene's first object out of it (two halves of a silhouette, up both sides), which then assembles inside the outline. Worked example: `kit/examples/uncensored/` (08 → 09). |
-| **repo card hook** (Replica) | "This GitHub repo…" | GitHub's social card for the repo fills the field width with the repo name blurred (the mystery); on the next clause its frame morphs into the first app window (5.7). |
-| **full-bleed README scroll** (Replica) | "Meet Replica Skill…" | The previous window's frame grows to the whole screen and lands as a 9:16 README capture, edge to edge; it scrolls slowly down the page through the line and settles on a section (the commands table), then empties to its frame, which shrinks into the next window. |
+| **repo card hook** (Replica; **not a default**) | "This GitHub repo…" | GitHub's social card for the repo fills the field width with the repo name blurred (the mystery); on the next clause its frame morphs into the first app window (5.7). `/repo-script` no longer writes "This GitHub repo…" hooks without a number right behind, and a card is a dense screenshot at 0–4s (6.0): use it only if the user asks. |
+| **full-bleed README scroll** (Replica; **not before ≈ 12s**) | "Meet Replica Skill…" (originally) | The previous window's frame grows to the whole screen and lands as a 9:16 README capture, edge to edge; it scrolls slowly down the page through the line and settles on a section (the commands table), then empties to its frame, which shrinks into the next window. No longer a meet scene (6.0); it can still prove a point in how it works or the extras. |
 | **rebuild beside the original** (Replica) | recreate almost any app, and even improve it | The original app's real UI on the left; your version on the right rebuilds part by part (wireframe, then contents); on "improve" it gains a row the original lacks. |
 | **sources into one document** (Replica) | studies public pages, screenshots and user flows | An agent session at the top logs each read; three real source windows hang off it by tubes on their words (a scan line reads the screenshot); on "understand" they converge into the output document, whose numbers count up. |
 | **tabbed build window** (Replica) | plans the architecture, recreates the design, builds the frontend, connects the backend | One window with a real tab strip; the lime underline slides to each tab on its word as its pane pushes in (schema, tokens, the rebuilt UI, connected services). |
@@ -241,10 +259,20 @@ These are proven patterns from v3. A beat may use one, combine two, or use a new
 A scene can hold two beats (A then B). The outgoing beat fades over 0.25–0.3s while the grid stays, then the next beat builds. In a match-cut reel the outgoing beat clears with exits instead (`kout`, `wipeOut`, `untrim`, `away`), so the morph frame is the last thing standing.
 
 ### 6.1 CTA frame (fixed layout, last scene)
+The CTA line comes from `/repo-script` and is always `Comment "{KEYWORD}" and I'll DM you the GitHub repo link!`, spoken once as the last line. **Comment mode is the default** (`reel.json` → `cta.mode`, default `"comment"`). The FreeLLMAPI to AnyPS5 reels each patched the Follow markup by hand to get this; `L.ctaScene` / `L.ctaCut` now build it.
 - Repo page screenshot, full field width (x 58, 964px wide, top ≈ 370), ink outline only.
-- URL plate centred below it (top ≈ 910): `github.com/<owner>/<repo>`, sentence case.
-- "Follow for more **useful tools**" (top ≈ 1012), with a lime underline bar (dark edge) wiping in under "useful tools".
-- Follow button (420 × 92, top ≈ 1124, centred): state A has an ink fill, dark "FOLLOW" text and a lime plus tag. A cursor glides in from the bottom right and clicks (button scales to 0.95 and back). State B has a dark fill, ink "FOLLOWING" text and a lime check tag. The cursor rests on the button's bottom-right corner, never over the text.
+- **Comment mode (default):**
+  - "Comment **{KEYWORD}**" (top ≈ 922), with a lime underline bar (dark edge) wiping in under the keyword.
+  - The keyword is read from the CTA line (`Comment "SEND" …`) or set as `cta.keyword`. The build throws if neither has one.
+  - No URL plate: the link goes out by DM.
+  - Comment button (420 × 92, top ≈ 1034, centred). State A has an ink fill, dark "COMMENT" text and a lime plus tag. State B has a dark fill, ink "COMMENTED" text and a lime check tag.
+  - Beat B starts on the word "Comment" (`cta.follow` overrides the word).
+- **Follow mode** (`cta.mode: "follow"`, the v3 layout):
+  - URL plate (top ≈ 910): `github.com/<owner>/<repo>`, sentence case.
+  - "Follow for more **useful tools**" (top ≈ 1012), with the underline under "useful tools".
+  - Follow → Following button (top ≈ 1124).
+- **Both modes:** a cursor glides in from the bottom right and clicks (the button scales to 0.95 and back). The cursor rests on the button's bottom-right corner, never over the text.
+- **Trust plates are optional.** A one-line CTA has none (`trust: []`, `device: false`, the scaffold default) and uses `L.ctaScene`. `L.ctaCut` needs at least one trust plate, because the inbound handoff lands on it.
 - **v4 CTA motion** (`L.ctaCut`, the same layout and config as `L.ctaScene`, with or without a device; `kit/examples/v4/08-cta.cjs` is the hand-written original): the previous scene's window lands as the first trust plate (it rises its name in). With a device, it slides in after the top plates and its glyph draws; the last plate sits under it. Each later plate wipes in on its word, and the Terminal wipes in only on "Docker", with its command typing out under it. Nothing appears before its word. On "Follow" the plates and the code wipe out, and the Terminal's outline (with no Terminal, the first plate's) grows into the repo window (an in-scene morph). Then the URL wipes in, the follow line rises word by word, the underline wipes, and the cursor arrives on an arc (x `E.out`, y `E.outQ`) and clicks.
 
 ---
@@ -318,6 +346,7 @@ A scene can hold two beats (A then B). The outgoing beat fades over 0.25–0.3s 
   - **Out side** (`implode(p, at, pt, lift, cam)` + `over: seed(p)`): the scene's `.lift` (`#p-lift`) scales to 0.015 about the screen point `pt` (converted to lift coordinates through the scene's settled camera) in 0.36s `E.in`, then hides; the seed (a `spark`, lime with a dark edge) pops in at `pt` as the frame vanishes. Start it about 0.42s before the cut, after everything that must be seen has been seen; nothing needs clearing first, because the implode is the clear. The scene returns `fade: false`.
   - **In side** (`seedIn(p, pt)` + `over: seed(p)`): the seed is at `pt` on frame 0 and pings once. The scene's first lines grow out of it, drawn by sparks (`spark` + `sdraw(head, sel, d, at, dur)`: the trim and a spark head along the same path, same ease, so the dot rides the line's front, then pings where it lands). Put `pt` on the first object's outline (e.g. the front-bottom corner of a silhouette) and keep it in the plan, so both sides read one number.
   - Use it once or twice a reel, for a real turn (but, the catch, however). It replaces the match cut for that cut; don't carry objects across it.
+- **First frame (hook scene, 6.0):** the hook's main object and its number are on screen by 0.5s. Entrance moves on them start at 0 and finish by 0.5s (a 0.35–0.45s `E.out` slide or assemble), or the object is simply there at frame 0 with only its secondary parts animating in. "Show it on its word" (below) doesn't hold the hook object back: the hook is the first word. `verify.mjs` checks this.
 - **Sync:** every visual event lands on its word in `transcript.json`. Objects appear just before or on the word that names them, and tags pop on the word that confirms them.
 - **Banned (locked, these break the calm style):** `back.out`, elastic, bounce, overshoot, rotation entrances, shakes, whip pans, glitches, spins and infinite loops.
 - **Seek-safe GSAP only:** use one paused timeline per scene and `fromTo` tweens. Hide initial states with `gsap.set` outside the timeline. A later tween on the same property needs `immediateRender: false`; without it, the later `fromTo` writes its start value at build time and hides the element before its turn. No `Math.random` and no clocks.
@@ -343,6 +372,8 @@ A scene can hold two beats (A then B). The outgoing beat fades over 0.25–0.3s 
 - Use leader lines with orthogonal elbows and unboxed caps labels.
 - Leave generous empty space and keep a top-to-bottom flow.
 - Keep all content inside x 58–1022 and y 305–1305, with captions at y 1420–1540 (the frame chrome alone sits in y 1320–1360).
+- Have the hook's main object and its number on screen by 0.5s (6.0), and show the twist as a drawn result or mechanism, not a screenshot.
+- Keep the meet scene to a 1.5–2.5s name reveal that hands into how it works, with no README or web page before about 12s.
 - Make every object appear on its own word, and hold still between moves (no scene-long camera crawl; the outlines must not shimmer in the Studio player; a full-bleed screenshot's slow scroll is the one exception).
 - Draw every app window as the real interface with real contents in `kit/InterfaceDesignGuideline.md` (5.9).
 - Hold new objects, patterns and motion to the same bar: verify.mjs clean (0 errors, 0 warnings) and side by side with `references/golden/` they read as the same reel.
@@ -351,6 +382,7 @@ A scene can hold two beats (A then B). The outgoing beat fades over 0.25–0.3s 
 - Use gradients, shadows, glows, blur as a look (motion blur only on moving parts), 3D renders or photo textures.
 - Use rounded SaaS cards or pills in the reel's own frame (they belong only inside drawn app UI, 5.9), emoji, stickers or rotated stamps.
 - Draw placeholder UI: grey bars or empty boxes standing in for an app's contents.
+- Open the reel on an empty grid that draws itself in, or put a README, web page or dense screenshot in the hook, twist or meet scenes.
 - Use a header, hero word, a drawn title bar on a screenshot (any bar, dots or URL strip the reel adds; 5.7), or text on lime.
 - Use more than one accent colour, red/green status, or pure white lines.
 - Overlap objects, crowd a frame or leave objects floating unconnected.

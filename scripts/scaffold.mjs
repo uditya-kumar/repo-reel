@@ -37,7 +37,7 @@ wr(path.join(dir, "script/reel.json"), {
   repoUrl: `https://github.com/${owner}/${repo}`,
   url: `github.com/${owner}/${repo}`,
   music: path.basename(music),
-  cta: { trust: [] },
+  cta: { trust: [], device: false },
 });
 ok(`project created: ${dir}`);
 console.log(`next: node "${path.join(SKILL, "scripts/intake.mjs")}" "${dir}"`);
