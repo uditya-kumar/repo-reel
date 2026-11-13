@@ -1349,6 +1349,92 @@ function plan(timing, o = {}) {
   return { KEYS, start, dur, beat, lift, camEnd, R, H, scr, hand, cam, side, inbound, outbound, report, table };
 }
 
+// ---------- device objects (Limusic phone frame, AnyPS5 game controller) ----------
+// phone frame (Limusic reel): a flat frontal handset for a drawn app screen. A rounded bezel body (g500, 2.5px ink),
+// two volume buttons on the left and a power button on the right, an inset screen (g900, 2px ink) with a status bar
+// (9:41, punch-hole camera, signal, battery) and a home indicator. `inner` is laid out in a cw x ch design space
+// (default 400 x 580) and scaled to fill the screen's width. (x, y, w, h) = the body; the buttons stand 9px out on
+// both sides, so its box is [x - 9, y, w + 18, h]. o = { bezel (16), radius (screen corner, 40), cw, ch,
+// status (true), home (true), attr (extra attributes on the wrapper) }. The body is the morph-frame source/target
+// rect of a match cut (wipeOut "#id-c", then hide "#id" on the cut).
+// ids: #id (wrapper), #id-c (screen contents layer) · starts: visible; wipeOut("#id-c", at) empties the screen
+function phoneFrame(id, x, y, w, h, inner = "", o = {}) {
+  const bz = o.bezel == null ? 16 : o.bezel, sr = o.radius == null ? 40 : o.radius, cw = o.cw || 400, ch = o.ch || 580;
+  const k = r3((w - 2 * bz - 4) / cw);
+  const status = o.status === false ? "" :
+    `<div style="position:absolute;left:28px;top:12px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums">9:41</div>` +
+    `<svg style="position:absolute;left:0;top:0" width="${cw}" height="40">` +
+    `<circle cx="${cw / 2}" cy="23" r="8" fill="${T.g700}" stroke="${T.ink}" stroke-width="1.5"/>` +
+    [0, 1, 2, 3].map((i) => `<rect x="${cw - 100 + i * 7}" y="${25 - i * 3}" width="4.5" height="${5 + i * 3}" fill="${T.ink}"/>`).join("") +
+    `<rect x="${cw - 64}" y="16" width="30" height="14" fill="none" stroke="${T.ink}" stroke-width="1.5"/><rect x="${cw - 61}" y="19" width="19" height="8" fill="${T.ink}"/>` +
+    `<rect x="${cw - 33}" y="20" width="3" height="6" fill="${T.ink}"/></svg>`;
+  const home = o.home === false ? "" : `<div style="position:absolute;left:${cw / 2 - 55}px;top:${ch - 14}px;width:110px;height:5px;background:${T.g100}"></div>`;
+  const btn = (side, by, bh) => `<div style="position:absolute;${side}:-9px;top:${by}px;width:14px;height:${bh}px;background:${T.g300};border:2.5px solid ${T.ink};box-sizing:border-box"></div>`;
+  const s = h / 812;
+  return `<div id="${id}" ${o.attr || ""} style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px">` +
+    btn("left", r1(170 * s), r1(70 * s)) + btn("left", r1(256 * s), r1(70 * s)) + btn("right", r1(220 * s), r1(110 * s)) +
+    `<div style="position:absolute;inset:0;background:${T.g500};border:2.5px solid ${T.ink};border-radius:${sr + bz}px;box-sizing:border-box"></div>` +
+    `<div style="position:absolute;left:${bz}px;top:${bz}px;right:${bz}px;bottom:${bz}px;background:${T.g900};border:2px solid ${T.ink};border-radius:${sr}px;overflow:hidden;box-sizing:border-box">` +
+    `<div id="${id}-c" class="wc"><div style="position:absolute;left:0;top:0;width:${cw}px;height:${ch}px;transform:scale(${k});transform-origin:0 0">` +
+    status + inner + home + `</div></div></div></div>`;
+}
+
+// the controller's white tones (AnyPS5: the user asked for the white DualSense look): face, band, dark edges
+const PAD_WH = { face: "#D9D8D3", band: "#F2F1EC", line: T.on };
+const padHull = (A, x0, y0, z0, x1, y1, z1) => hullOf([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]].map((q) => A.at(q).map(r1)));
+// game controller (GameNative / AnyPS5 reels), crafted with the Anatomy kit: a bevelled body on two grips, a d-pad,
+// four face buttons, two sticks and a home lamp (one lime lamp, #id-lmp, opacity 0). marks: "ps" = the white
+// DualSense look (white body and grips, black centre, white touchpad, the four PlayStation shapes), "xbox" = the dark
+// body with A B X Y letters, "" = dark and unmarked. 300 (x) x 150 (y), grips to y 205, at u = 1. (ox, oy) = the
+// back corner on the ground; place it by its screen footprint with padAt. Motion: assemble(q(parts), at); light the
+// lamp on its word (tl.to("#id-lmp", { opacity: 1 })).
+// ids: #id (g), parts #id-p0 (body + grips) #id-p1 (d-pad, buttons, marks, lamp) #id-p2 (sticks), lamp #id-lmp · starts: visible
+function pad(id, ox, oy, u = 1, marks = "") {
+  const A = anat(ox, oy, u), K = A.K, ZB = 34, WH = PAD_WH;
+  const wht = marks === "ps", bo = wht ? { bevel: 3, top: WH.band, lit: WH.band, dark: WH.face, line: WH.line } : { bevel: 3 };
+  let p0 = [12, 198].map((x) => A.slab({ x, y: 70, w: 90, d: 135, r: 44 }, 0, ZB - 4, bo)).join("");
+  p0 += A.slab({ x: 0, y: 0, w: 300, d: 150, r: 52 }, 0, ZB, bo);
+  p0 += A.ink(K.planOutline(K.insetPlan({ x: 0, y: 0, w: 300, d: 150, r: 52 }, 10), ZB, A.PR), 1.25, wht ? WH.line : T.ink);
+  if (wht) {
+    p0 += `<path d="${K.planOutline({ x: 74, y: 56, w: 152, d: 90, r: 22 }, ZB, A.PR)}" fill="${T.g900}" stroke="${T.ink}" stroke-width="1.5"/>`;
+    p0 += A.slab({ x: 104, y: 4, w: 92, d: 48, r: 8 }, ZB, 3, { top: WH.band, lit: WH.band, dark: WH.face, line: WH.line, sw: 2 });
+  }
+  let p1 = A.slab({ x: 98, y: 98, w: 46, d: 16, r: 3 }, ZB, 6, { top: T.g300, lit: T.g500, dark: T.g700 }) +
+    A.slab({ x: 113, y: 83, w: 16, d: 46, r: 3 }, ZB, 6, { top: T.g300, lit: T.g500, dark: T.g700 });
+  const BT = [[236, 30], [258, 52], [214, 52], [236, 74]];   // top, right, left, bottom
+  p1 += BT.map(([x, y]) => A.cyl(x, y, 10, ZB, 7, { steps: 28, top: T.g300, lit: T.g500, dark: T.g700, sw: 1.75 })).join("");
+  const zt = ZB + 7;
+  if (marks === "xbox") {
+    p1 += BT.map(([x, y], i) => `<g transform="${A.topM(x, y, zt)}"><text x="0" y="4" text-anchor="middle" font-family="Inter" font-weight="600" font-size="11" fill="${T.ink}">${["Y", "B", "X", "A"][i]}</text></g>`).join("");
+  } else if (marks === "ps") {
+    const sh = [
+      `<path d="M0 -5 L4.6 3 H-4.6 Z" fill="none" stroke="${T.ink}" stroke-width="1.5" ${nsv}/>`,
+      `<circle r="4.6" fill="none" stroke="${T.ink}" stroke-width="1.5" ${nsv}/>`,
+      `<rect x="-4" y="-4" width="8" height="8" fill="none" stroke="${T.ink}" stroke-width="1.5" ${nsv}/>`,
+      `<path d="M-4 -4 L4 4 M4 -4 L-4 4" stroke="${T.ink}" stroke-width="1.5" stroke-linecap="round" ${nsv}/>`,
+    ];
+    p1 += BT.map(([x, y], i) => `<g transform="${A.topM(x, y, zt)}">${sh[i]}</g>`).join("");
+  }
+  if (!wht) p1 += [[132, 42], [168, 42]].map(([x, y]) => A.slab({ x: x - 9, y: y - 4, w: 18, d: 8, r: 4 }, ZB, 4, { top: T.g500, lit: T.g500, dark: T.g700, sw: 1.5 })).join("");
+  const lx = 150, ly = wht ? 64 : 22, lr = wht ? 6 : 8;
+  p1 += `<path d="${K.ring(lx, ly, lr, ZB, A.PR, 28)}" fill="${T.g900}" stroke="${T.ink}" stroke-width="1.5"/>` +
+    `<path id="${id}-lmp" d="${K.ring(lx, ly, lr, ZB, A.PR, 28)}" fill="${T.lime}" stroke="${T.on}" stroke-width="1.5" opacity="0"/>`;
+  const stick = (x, y) => `<path d="${K.ring(x, y, 24, ZB, A.PR, 36)}" fill="${T.g900}" stroke="${T.ink}" stroke-width="1.5"/>` +
+    A.cyl(x, y, 9, ZB, 12, { steps: 24, top: T.g500, lit: T.g500, dark: T.g700, sw: 1.5 }) +
+    A.cyl(x, y, 19, ZB + 10, 8, { steps: 36, top: T.g100, bevel: 2 }) + A.ink(K.ring(x, y, 12, ZB + 18, A.PR, 28), 1.25);
+  const p2 = stick(62, 46) + stick(196, 112);
+  const svg = `<g id="${id}">${[p0, p1, p2].map((s, i) => `<g id="${id}-p${i}">${s}</g>`).join("")}</g>`;
+  const hull = padHull(A, 0, 0, 0, 300, 205, ZB + 18);
+  return { svg, parts: [`#${id}-p0`, `#${id}-p1`, `#${id}-p2`], top: A.at([150, 22, ZB]).map(r1), hull, box: boundsOf(hull) };
+}
+// a game controller placed by its screen footprint: cx = the screen x of its plan's centre, base = the screen y of its
+// front-bottom corner. Returns pad()'s { svg, parts, top, hull, box } plus ox, oy.
+// ids: as pad() · starts: visible
+function padAt(id, cx, base, u = 1, marks = "") {
+  const W = 300 * u, D = 205 * u, ox = r1(cx - ((W - D) * C) / 2), oy = r1(base - (W + D) / 2);
+  return { ...pad(id, ox, oy, u, marks), ox, oy };
+}
+
 
 module.exports = {
   fs, path, T, C, S, make, tube, arrow, leader, check,
@@ -1363,4 +1449,5 @@ module.exports = {
   screenWin, fitShot, shotBox, agentWin, rails, dimLine, stretch, lensIn, lensOut, converge, pushScreens, zoomIn,
   flatPath, pathPts, spark, sparkRun, ping, sdraw, seed, implode, seedIn, odo, roll, chrome,
   STAGE_K, fullBleed, kword, hold, wordCount, kspan, swapPlate, regionOf, boundsOf, hullOf, isoHull, isoBounds, objBox, plan,
+  phoneFrame, pad, padAt,
 };
