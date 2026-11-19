@@ -77,22 +77,22 @@ Inside a drawn app interface (5.9) the type follows `kit/InterfaceDesignGuidelin
 
 | Zone | Position | Contents |
 |---|---|---|
-| Top safe area | y 0 → 305 | Empty page. The Instagram UI sits here. |
-| **Grid field** | x 58 → 1022, y 305 → 1305 in `.lift` coords (x 24 → 1056, y 270 → 1340 on screen, under the stage scale) | All illustration, labels and screenshots. |
+| Top safe area | y 0 → 170 | Empty page. The Instagram UI sits here. |
+| **Grid field** | x 58 → 1022, y 170 → 1305 (`.lift` coords = screen coords: the stage scale is 1) | All illustration, labels and screenshots. |
 | Chrome band | y 1320 → 1360 | The scene bars (frame chrome, below). Nothing else. |
 | (full bleed) | x 0 → 1080, y 0 → 1920 | Only a full-bleed screenshot scene (6, "full-bleed README scroll"), placed with `L.fullBleed()`. |
 | Caption band | y 1420 → 1540 | The caption plate, centred. |
 | Bottom safe area | y 1540 → 1920 | Empty. The Instagram UI sits here. |
 
-- **Stage scale (Replica reel):** every scene's stage (camera and screen layer) is drawn `L.STAGE_K` = 1.07 larger about the field centre (540, 805), so the art fills x 24 → 1056 on screen and reads bigger on a phone. Scenes are still laid out in the `.lift` field coordinates above (58 → 1022, 305 → 1305), and `build-scenes` still checks boxes there. Every scene shares the scale, so match cuts line up. Because the stage is already larger, cameras no longer push in: the default camera is a 6px rise (`camEnd { s: 1, y: -6 }`), and a full-width window must never get a camera scale above 1 (it would leave the frame).
-- **Grid:** 11 vertical rules at x = 24 + 103.2·i (i = 0…10) from y 270 to 1310, plus a horizontal rule at y 800, all `grid` 1.5px, with no bottom hairline (so no frame closes round the art). The grid is a persistent background composition: it never moves, fades or changes between scenes.
+- **Stage scale (SmoovPlay reel):** `L.STAGE_K` = 1, so the art sits 58 px from both side edges on screen. The Replica reel had drawn every stage 1.07 larger (art to x 24 → 1056); the user found the elements ran too close to the edges and asked for wider side margins. Scenes are laid out in the field above (58 → 1022, 170 → 1305), and `build-scenes` checks boxes there. Every scene shares the scale, so match cuts line up. Cameras don't push in: the default camera is a 6px rise (`camEnd { s: 1, y: -6 }`), and a full-width window must never get a camera scale above 1 (it would leave the frame).
+- **Grid:** 11 vertical rules at x = 24 + 103.2·i (i = 0…10) from y 170 to 1310 (raised from 270 in the SmoovPlay reel, so every frame has more room at the top; the rules still span x 24 → 1056, wider than the art), plus a horizontal rule at y 800, all `grid` 1.5px, with no bottom hairline (so no frame closes round the art). The grid is a persistent background composition: it never moves, fades or changes between scenes.
 - **Frame chrome (v5, UncensoredAi):** the margins of a technical manual's page, drawn in the same bg composition as the grid (`L.chrome`, written by `build-scenes.cjs`). It is part of every reel:
-  - **No registration marks** since the stage scale (the user found the corner marks boxed the art in).
+  - **No registration marks** (since the Replica reel: the user found the corner marks boxed the art in).
   - **No frame number:** the `FIG. 03 / 12` readout was dropped (the user did not want a frame number on the reel).
   - **Scene bars:** one 26 × 5 bar per scene (6px gaps), right-aligned to x 1056 in the chrome band, `rule` track; each fills ink (scaleX, 0.4s `E.out`) as its scene starts.
   - No lime, no text, and it moves only on a cut.
-- **Margins:** 58px left and right in `.lift` coords (24px on screen). Nothing goes past x 58 or x 1022 in `.lift`, except a full-bleed shot.
-- **Centring:** each scene's art is vertically centred in the field (art spans about y 400 → 1200). A scene is drawn at natural coordinates and shifted with a per-scene **lift** (the `.lift` wrapper's `top`, e.g. -140px), never by moving every object.
+- **Margins:** 58px left and right, on screen too. Nothing goes past x 58 or x 1022, except a full-bleed shot.
+- **Centring:** each scene's art is vertically centred in the field (art spans about y 260 → 1250). A scene is drawn at natural coordinates and shifted with a per-scene **lift** (the `.lift` wrapper's `top`, e.g. -140px), never by moving every object.
 - **Lots of empty page:** about 40–45% of the field stays empty. Don't fill gaps with decoration.
 - **One vertical story per frame:** objects zig-zag down the page (top → middle → bottom left/right), joined by tubes or arrows, so the eye reads top to bottom like a flowchart.
 - **No overlaps:** objects never overlap each other, and labels never overlap objects. Element ids are unique within a scene.
@@ -149,6 +149,7 @@ Top = `g100` (or `hi` for small parts), left = `g300`, right = `g500`. Recesses 
   - **Dimension line** (`dimLine(id, x1, x2, y)`): a measured span with end ticks. The line trims out from its centre both ways, and the ticks pop at its ends. Use it for a distance or a size ("away from your desk"), with a kinetic label above it.
 - **Device objects (Limusic, AnyPS5):**
   - **Phone frame** (`phoneFrame(id, x, y, w, h, inner, o)`, Limusic hook): a flat frontal handset (UI is flat, 5.1) for an app the reel draws on a phone. Rounded bezel body (`g500`, 2.5px ink), two volume buttons left and a power button right (9px proud of the body), an inset `g900` screen with a status bar (9:41, punch-hole camera, signal, battery) and a home indicator. The screen's contents (`inner`) are laid out in a 400 × 580 design space and scaled to the screen, so the same drawing works at any size (the Limusic hook: 560 × 812, the music player whose Ad bar is locked by corner brackets, breaks into pixels and becomes a lime waveform). Its body is a morph-frame rect: `wipeOut("#id-c")`, hide `#id` on the cut. Use it in place of a screenshot only when the reel draws the app itself; a real phone screenshot still goes in `shotBox`.
+  - **Front monitor** (`monitorFront(id, x, y, w, o)`, SmoovPlay reel): a flat, front-facing PC monitor (UI is flat, 5.1) for "your monitor / your screen" beats. Bezel (`g500`, 2.5px ink, 8px radius) round a 16:9 `g900` screen, a thicker chin with a lime power lamp (`#id-lmp`, opacity 0), and a short stand (neck + flat foot; the user asked for a short stand over the tall iso one). Returns `scr`, the screen rect where a real clip or shot goes, and `box`. Motion (the SmoovPlay sharpen scene): `assemble(q(parts), at)` on its word, then the small image flies into `scr` (x, y, scale) on "fit" and the lamp lights as it lands. Use it in place of an iso monitor whenever a real picture has to sit on the screen: the user rejected the iso monitor with a skewed clip on its face.
   - **Game controller** (`pad(id, ox, oy, u, marks)` / `padAt(id, cx, base, u, marks)`, GameNative and AnyPS5 reels): a crafted iso controller (5.8): bevelled body on two grips, d-pad, four face buttons, two sticks, one lime home lamp (`#id-lmp`, opacity 0). `marks: "ps"` is the white DualSense look the user asked for (white body and grips, black centre, white touchpad, the four PlayStation shapes; the whites are the lib's `PAD_WH`, the one sanctioned exception to the grey tones), `"xbox"` the dark body with A B X Y. 300 × 205 plan at u = 1; parts `#id-p0..p2` for `assemble`. Use it for games, consoles, emulators and controller support.
 - New tools often need new objects (terminal, database cylinder, server rack, cloud, file stack, Git branch, container box, lock, API block). Build each one from `make().box()` (or the Anatomy kit, 5.8) and the same tones in the reel project. It joins the kit library by SKILL.md rule 8.
 
@@ -374,7 +375,7 @@ The CTA line comes from `/repo-script` and is always `Comment "{KEYWORD}" and I'
 - Use Inter only: small caps labels and plates, no big headings.
 - Use leader lines with orthogonal elbows and unboxed caps labels.
 - Leave generous empty space and keep a top-to-bottom flow.
-- Keep all content inside x 58–1022 and y 305–1305, with captions at y 1420–1540 (the frame chrome alone sits in y 1320–1360).
+- Keep all content inside x 58–1022 and y 170–1305, with captions at y 1420–1540 (the frame chrome alone sits in y 1320–1360).
 - Have the hook's main object and its number on screen by 0.5s (6.0), and show the twist as a drawn result or mechanism, not a screenshot.
 - Keep the meet scene to a 1.5–2.5s name reveal that hands into how it works, with no README or web page before about 12s.
 - Make every object appear on its own word, and hold still between moves (no scene-long camera crawl; the outlines must not shimmer in the Studio player; a full-bleed screenshot's slow scroll is the one exception).

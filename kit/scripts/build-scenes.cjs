@@ -10,7 +10,7 @@
 //   - duplicate ids, within a scene or across scenes (a spark and a screen both called p-s0 silently moved the screen);
 //   - declared boxes: a scene may return boxes: [{ id, r: [x, y, w, h], t?: [t0, t1] }] (its main objects and labels in
 //     .lift coords; L.isoBounds / L.boundsOf help) and overlapOk: [[idA, idB]]. Boxes that overlap while both are on
-//     screen fail, and so do boxes that leave the grid field (x 58..1022, y 305..1305 after the lift).
+//     screen fail, and so do boxes that leave the grid field (x 58..1022, y 170..1305 after the lift).
 const fs = require("fs");
 const path = require("path");
 const L = require("./lib/reel-lib.cjs");
@@ -55,8 +55,8 @@ function checkBoxes(sid, o, lift, dur) {
   const B = (o.boxes || []).map((b) => ({ ...b, P: poly(b.r) })), allowed = new Set((o.overlapOk || []).map((pr) => [...pr].sort().join("|")));
   for (const b of B) {
     const xs = b.P.map((p) => p[0]), ys = b.P.map((p) => p[1] + lift);
-    if (Math.min(...xs) < 57.5 || Math.max(...xs) > 1022.5 || Math.min(...ys) < 304.5 || Math.max(...ys) > 1305.5)
-      errs.push(`${sid}: box "${b.id}" (x ${Math.round(Math.min(...xs))}..${Math.round(Math.max(...xs))}, y ${Math.round(Math.min(...ys))}..${Math.round(Math.max(...ys))} after lift ${lift}) leaves the grid field x 58..1022, y 305..1305`);
+    if (Math.min(...xs) < 57.5 || Math.max(...xs) > 1022.5 || Math.min(...ys) < 169.5 || Math.max(...ys) > 1305.5)
+      errs.push(`${sid}: box "${b.id}" (x ${Math.round(Math.min(...xs))}..${Math.round(Math.max(...xs))}, y ${Math.round(Math.min(...ys))}..${Math.round(Math.max(...ys))} after lift ${lift}) leaves the grid field x 58..1022, y 170..1305`);
   }
   for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
     const a = B[i], b = B[j], ta = a.t || [0, dur], tb = b.t || [0, dur];
@@ -97,10 +97,10 @@ if (errs.length) {
 // bg: the persistent grid (DESIGN.md 4) plus the v5 frame chrome (scene segments)
 {
   const D = timing.total, ch = L.chrome(timing.scenes, D);
-  // the grid spans the scaled stage (L.STAGE_K: x 24..1056, y 270..1310) with no bottom hairline, so no frame closes
-  // round the art (DESIGN.md 4)
+  // the grid spans x 24..1056 (wider than the art's 58..1022) and y 170..1310 (raised from 270 in the SmoovPlay reel, so
+  // every frame has more room above), with no bottom hairline, so no frame closes round the art (DESIGN.md 4)
   const vx = Array.from({ length: 11 }, (_, i) => (24 + 103.2 * i).toFixed(1));
-  const grid = vx.map((x) => `<line x1="${x}" y1="270" x2="${x}" y2="1310" stroke="${L.T.grid}" stroke-width="1.5" />`).join("") +
+  const grid = vx.map((x) => `<line x1="${x}" y1="170" x2="${x}" y2="1310" stroke="${L.T.grid}" stroke-width="1.5" />`).join("") +
     `<line x1="24" y1="800" x2="1056" y2="800" stroke="${L.T.grid}" stroke-width="1.5" />`;
   fs.writeFileSync(path.join(ROOT, "compositions/bg.html"), `<template>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>

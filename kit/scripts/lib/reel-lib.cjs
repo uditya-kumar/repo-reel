@@ -687,16 +687,17 @@ const HELPERS = `
         tl.to(s, { keyframes: kf, ease: "none", duration: dur, repeat: Math.max(0, reps) }, at);
       };`;
 
-// lift: vertical offset that centres the scene's art in the grid field (y 305 -> 1305)
+// lift: vertical offset that centres the scene's art in the grid field (y 170 -> 1305)
 const LIMES = [T.lime, T.limeL, T.limeR].map((c) => `fill="${c}"`);
 const limeEdges = (m) => m.replace(/<(polygon|rect|circle|path)[^>]*>/g, (el) =>
   LIMES.some((f) => el.includes(f)) ? el.split(`stroke="${T.ink}"`).join(`stroke="${T.on}"`) : el);
 function scene(o) { return limeEdges(sceneRaw(o)); }
-// stage scale (Replica reel): every scene's stage (camera + screen layer) is drawn STAGE_K larger about the field
-// centre (540, 805), so the art's .lift field x 58..1022, y 305..1305 fills x 24..1056, y 270..1340 on screen. Every
-// scene shares it, so match cuts still line up; captions and the bg (grid, scene bars) are not scaled. The frame chrome has
-// no registration marks and the grid is widened to match (DESIGN.md 4). Cameras no longer push in (plan defaults s 1).
-const STAGE_K = 1.07;
+// stage scale: every scene's stage (camera + screen layer) is drawn STAGE_K larger about the field centre (540, 805).
+// Since the SmoovPlay reel it is 1 (the user wanted wider side margins: art in x 58..1022 on screen, 58 px from each
+// edge, instead of the Replica reel's 1.07 that filled x 24..1056), so .lift coords are screen coords. Every scene
+// shares it, so match cuts line up; captions and the bg (grid, scene bars) are never scaled (DESIGN.md 4). Cameras
+// don't push in (plan defaults s 1).
+const STAGE_K = 1.0;
 // a rect [x, y, w, h] in .lift coords that covers the whole 1080 x 1920 screen (lift 0, camera at rest): full-bleed shots
 const fullBleed = () => [540 - 540 / STAGE_K, 805 - 805 / STAGE_K, 1080 / STAGE_K, 1920 / STAGE_K].map(r3);
 // over: HTML in the stage's screen layer (above the camera; morph frames of cross-cut handoffs live here).
@@ -1382,6 +1383,26 @@ function phoneFrame(id, x, y, w, h, inner = "", o = {}) {
 // the controller's white tones (AnyPS5: the user asked for the white DualSense look): face, band, dark edges
 const PAD_WH = { face: "#D9D8D3", band: "#F2F1EC", line: T.on };
 const padHull = (A, x0, y0, z0, x1, y1, z1) => hullOf([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]].map((q) => A.at(q).map(r1)));
+// front monitor (SmoovPlay reel): a flat, front-facing PC monitor for a beat that puts a picture on "your screen". A
+// bezel (g500, 2.5px ink, 8px radius) round a 16:9 g900 screen, a thicker chin with a power lamp (lime, opacity 0), and
+// a short stand: a neck and a flat foot (the user asked for a short stand). (x, y) = the bezel's top-left, w = its
+// width; the screen is (w - 2 * bezel) wide. Returns { svg, parts: [#id-p0 (neck + foot), #id-p1 (bezel, screen,
+// lamp)], scr: the screen rect [x, y, w, h] (put a video or shot there), box: [x, y, w, h] with the stand, h }.
+// Motion used with it: assemble(q(parts), at) on its word; a picture flies into scr (x, y, scale from a smaller rect)
+// and the lamp lights as it lands (tl.to("#id-lmp", { opacity: 1 })).
+// ids: #id (g), parts #id-p0 #id-p1, screen #id-scr, power lamp #id-lmp · starts: visible
+function monitorFront(id, x, y, w, o = {}) {
+  const bz = o.bezel || 18, ch = o.chin || 34, nw = o.neckW || 90, nh = o.neckH || 26, fw = o.footW || Math.round(w / 3), fh = o.footH || 20;
+  const sw = w - 2 * bz, sh = Math.round((sw * 9) / 16), h = bz + sh + ch, cx = x + w / 2, ly = y + bz + sh + ch / 2;
+  const svg = `<g id="${id}">` +
+    `<g id="${id}-p0"><rect x="${r1(cx - fw / 2)}" y="${y + h + nh}" width="${fw}" height="${fh}" fill="${T.g300}" stroke="${T.ink}" stroke-width="2.5"/>` +
+    `<rect x="${r1(cx - nw / 2)}" y="${y + h}" width="${nw}" height="${nh}" fill="${T.g500}" stroke="${T.ink}" stroke-width="2.5"/></g>` +
+    `<g id="${id}-p1"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${T.g500}" stroke="${T.ink}" stroke-width="2.5"/>` +
+    `<rect id="${id}-scr" x="${x + bz}" y="${y + bz}" width="${sw}" height="${sh}" fill="${T.g900}" stroke="${T.ink}" stroke-width="2"/>` +
+    `<circle cx="${x + w - 40}" cy="${r1(ly)}" r="6" fill="${T.g900}" stroke="${T.ink}" stroke-width="1.5"/>` +
+    `<circle id="${id}-lmp" cx="${x + w - 40}" cy="${r1(ly)}" r="6" fill="${T.lime}" stroke="${T.on}" stroke-width="1.5" opacity="0"/></g></g>`;
+  return { svg, parts: [`#${id}-p0`, `#${id}-p1`], scr: [x + bz, y + bz, sw, sh], box: [x, y, w, h + nh + fh], h };
+}
 // game controller (GameNative / AnyPS5 reels), crafted with the Anatomy kit: a bevelled body on two grips, a d-pad,
 // four face buttons, two sticks and a home lamp (one lime lamp, #id-lmp, opacity 0). marks: "ps" = the white
 // DualSense look (white body and grips, black centre, white touchpad, the four PlayStation shapes), "xbox" = the dark
@@ -1449,5 +1470,5 @@ module.exports = {
   screenWin, fitShot, shotBox, agentWin, rails, dimLine, stretch, lensIn, lensOut, converge, pushScreens, zoomIn,
   flatPath, pathPts, spark, sparkRun, ping, sdraw, seed, implode, seedIn, odo, roll, chrome,
   STAGE_K, fullBleed, kword, hold, wordCount, kspan, swapPlate, regionOf, boundsOf, hullOf, isoHull, isoBounds, objBox, plan,
-  phoneFrame, pad, padAt,
+  phoneFrame, monitorFront, pad, padAt,
 };
