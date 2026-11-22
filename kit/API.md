@@ -34,6 +34,22 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 - `assemble(s, at, o = {})` a crafted object's parts, bottom-up (pass its parts list: assemble(q("#a-p0, #a-p1"), at))
 - `swapName(id, at, dur = 0.36)` swapPlate()'s roll: the old name rises out of the mask as the new one rises in; the old tag (if any) pops out and the new value's tag (swapPlate's kindTo, if any) pops in as the roll lands
 - `flow(s, pts, at, dur, reps)` packet cube travels a sampled path, looping with an even pace
+- `BL(n)` a CSS blur filter value of n px (the explainer transitions blur as they move; motion only, never a resting look)
+- `enter(s, at, o = {})` component entrance (XR.enter): fade + scale 0.95 + rise + blur 12 -> sharp, E.out. For drawn windows, cards, tag rows and readouts that arrive on their word. o = { y (60), s (0.95), d (0.5), blur (12), stagger }
+- `exit(s, at, o = {})` component exit (XR.exit): fade + scale down + blur, E.in, about 40% of an entrance; overlap the next entrance
+- `rows(s, at, o = {})` list rows and small parts (XR.rows): a 16px rise with a light blur, staggered 0.07
+- `blurIn(s, at, o = {})` text or a label blurs in where it stands (XR.blur), no move; stagger 0.067 across several
+- `bpop(s, at, o = {})` chips, tags, badges, checks (XR.pop) as a blur pop: scale 0.6 -> 1 with a blur, E.out (the reel bans overshoot, so no back.out spring); o = { from (0.6), d (0.32), stagger }
+- `swap(a, b, at)` swap one element for another on the same spot (XR.swap): the old blurs out, the new blurs in 0.08 s later
+- `count(sel, from, to, a, b, o = {})` number roll-up (XR.count): the text of sel counts from -> to over [a, b], en-US separators, tabular figures. o = { dec (0), prefix, suffix, ease (E.outQ) }
+- `paint()`
+- `whipOut(p, at, o = {})` world flip, out side (XR.whipOutScene): the whole scene (its .lift) whips up with a vertical smear: y -300, scaleY 1.6, blur 18, fade, 0.18 s E.in. Call at D - 0.2 and return fade: false; the next scene calls whipIn + flash.
+- `whipIn(p, at, o = {})` world flip, in side (XR.whipInScene): the scene lands from below out of the smear: y 70, scaleY 1.3, blur 12 -> rest, 0.5 s E.out. Call at 0.02 (with flash at 0). o.sel = one element instead of the whole scene.
+- `flash(p, at = 0)` the world flip's one-frame mid-grey flash (#8a8a8a over the whole frame; put L.flashLayer(p) in the scene's over)
+- `focusOut(p, at, o = {})` focus pull, out side (XR.focusOut): the scene blurs and grows a touch as it fades (scale 1.06, blur 14, 0.35 s E.in). For a cut between two unrelated pictures in the same world (a 2D scene into a screenshot or 3D).
+- `focusIn(p, at = 0, o = {})` focus pull, in side (XR.focusIn): the next scene comes into focus from scale 0.94 and blur 14, 0.45 s E.out
+- `zoomInto(p, at, pt, o = {})` zoom into an object (the explainer's "going inside a thing"): the scene's .lift scales up about the object (pt = its centre in .lift px) until it fills the frame, blurring and fading out, 0.4 s E.in. The next scene opens with zoomFrom. o = { k (3.2), d (0.4), blur (10) }
+- `zoomFrom(p, at = 0, o = {})` the inside emerges: the next scene grows out of the zoom from scale 0.86 and a blur, 0.5 s E.out (call at 0)
 
 ## Basics
 
@@ -173,6 +189,8 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 - `scene(o)`
 - `STAGE_K` stage scale: every scene's stage (camera + screen layer) is drawn STAGE_K larger about the field centre (540, 805). Since the SmoovPlay reel it is 1 (the user wanted wider side margins: art in x 58..1022 on screen, 58 px from each edge, instead of the Replica reel's 1.07 that filled x 24..1056), so .lift coords are screen coords. Every scene shares it, so match cuts line up; captions and the bg (grid, scene bars) are never scaled (DESIGN.md 4). Cameras don't push in (plan defaults s 1).
 - `fullBleed()` a rect [x, y, w, h] in .lift coords that covers the whole 1080 x 1920 screen (lift 0, camera at rest): full-bleed shots
+- `flashLayer(p)` the world flip's flash layer (DESIGN.md 7 "Explainer transitions"): a full-frame mid-grey #8a8a8a sheet, hidden until flash(p, at) fires it for one frame. Put it in the receiving scene's over (it covers the whole frame).
+  - ids: #<p>-fx · starts: hidden (opacity 0); flash(p, 0) shows it for one frame and fades it
 - `sceneRaw({ id, p, dur, lift, svg, html = "", anim, over = "", cam, fade = true })` over: HTML in the stage's screen layer (above the camera; morph frames of cross-cut handoffs live here). cam: { s, x, y, t0, t1 } = one eased camera move to (scale s, offset x/y) over local t0..t1 (default: a 6px rise settled within SETTLE; the stage is already drawn STAGE_K larger, so no scale push). fade: false for scenes that hand off to the next one through a match cut (nothing to clear: the cut is the transition).
 
 ## word cues
@@ -300,6 +318,46 @@ Every drawn app window shows real contents built from these (never placeholder b
 - `scan(id, y0, y1, at, dur)` anim code: the scan line runs y0 -> y1 at an even pace, then hides
 - `wireSvg(id, w, h, frames)` rebuild: rounded iris wireframes over a UI's parts (frames = the parts' rects, e.g. booking().rects); rebuild() runs them
 - `rebuild(wid, parts, n, at, st = 0.1)` anim code: n wireframes draw on, the parts wipe in over them (staggered), the wireframes retract
+
+## Light replica UI (kit/scripts/lib/light.cjs: `const F = require("../lib/light.cjs")(L, { acc: "#5a5cf0" }), C = F.C`; DESIGN.md 5.9)
+
+The default for every custom app window: a close, simplified replica of the product's own UI in its light theme, with the cursor doing every click and drag. Pass the product's colours; `F.PAL` is the data palette (DESIGN.md 2).
+
+- `U` ui.cjs itself (FEAT, MONO, card, input, ...), for anything this kit doesn't have
+- `box` an absolutely placed div (x, y, w, h in the parent's px): ui.cjs box
+- `C` the light tokens: neutral defaults, the product's own colours passed in `over` (acc = its primary / accent)
+- `PAL` the data palette (DESIGN.md 2 "Data palette"): colourful lanes, threads, segments, chart series and progress in visual components, in this order (Prism reel). Lime stays the reel's brand accent (captions, tags, CTA).
+- `hair(c = C.edge)` the hairline edge as an inset shadow (no layout cost, no outer shadow)
+- `t(id, x, y, text, o = {})` one line of UI text in the body colour (ui.cjs tx with the light defaults)
+- `ico(x, y, d, s = 22, c = C.muted, sw = 2)` a small line icon in a 22 box (d = a path from I, or your own)
+- `I` line icons for ico()
+- `win(id, x, y, w, h, title, inner, o = {})` a light app window: white card, 14px radius, hairline, a 56px title row with an icon (o.icon: a path, or o.logo: a CSS background url for the product's icon) and the title on the left and a close cross on the right; title null = none.
+  - ids: #id, #id-c (contents: wipeIn / wipeOut leave the bare white card for the morph frame) · starts: visible
+- `mframe(id, bg = C.bg, edge = C.edge)` the light morph frame for match cuts between these windows (the lib's five transform-only parts in white + hairline; pass bg / edge to match a dark page or screenshot on the other side of the cut)
+  - ids: #id, parts #id-f/-t/-b/-l/-r · starts: zero size; morphCode / mfSet / morph place and move it
+- `bar(id, x, y, w, h, frac, col = C.acc)` a progress bar: rounded track and a fill resting at frac (scaleX, set by sxInit: never a CSS transform)
+  - ids: #id (track), #id-f (fill: tween scaleX) · starts: at frac once sxInit(p) runs first in the anim
+- `sxInit(p)` anim code, put it first in the anim: every element of the scene built with a --sx custom property starts at that scaleX (set by GSAP, so a later scaleX tween never trips gsap_css_transform_conflict)
+- `badgeW(s, fs = 19)` a badge's width for its text
+- `badge(id, x, y, s, kind = "neutral", o = {})` a badge chip: kind green ("Resumable", "Connected"), acc ("HDR", "New"), orange ("Paused"), neutral; o.check = a leading check
+- `chipW(s, fs = 19)` a chip's width for its text
+- `chip(x, y, s, o = {})` an outlined chip (tags, skills, filters); o = { id, w, h, fs, c, edge, bg }
+- `TAGC` the tag colours (from /explainer-reel's token chips): pass a name or a hex to tag()
+- `tagW(s, fs = 21)` a tag's width for its text (mono, 21px)
+- `tag(id, x, y, s, col = "grey", o = {})` a colour-coded tag (Prism reel, the /explainer-reel token chip): a 2px outline in its colour, the same colour tinted as the fill (o.tint %, 13 default; 30 = the selected one, e.g. "8K HDR" among 1080p / 4K), ink text in the mono face at 590. One colour per item (youtube red, vimeo cyan, twitch violet, soundcloud orange), grey for plain values. Use it for sites, sources, formats, qualities, file types and model names in a drawn UI.
+  - ids: #id · starts: visible (pop it in on its word)
+- `tagRow(id, x, y, items, o = {})` a row of tags, 10px apart: items = [[text, colour, { id, tint }], ...]; ids default to `${id}-0..n`. Returns { html, w, ids } (ids for pop(), in order: pop them one by one as the line names them, or 0.12-0.3 s apart)
+- `tile(x, y, d = I.file, s = 52)` an icon tile in front of a row (a file, an app): rounded soft square with a line icon
+- `btn(id, x, y, w, h, text, kind = "primary", fs = 22, icon)` buttons: "primary" (the product's accent, white text, the one primary action per view) or "ghost" (hairline); icon = a path from I
+- `toggle(id, x, y)` a switch drawn off and on as two layers, so a click flips it with tl.set
+  - ids: #id, #id-off, #id-on (opacity 0) · starts: off
+- `okDot(id, x, y, s = 26)` a green status check (done); ids: #id · starts: visible (pop it in)
+- `swapTxt(id, x, y, vals, o = {})` a text that swaps between values on a click or a word (each its own span, swapped with tl.set)
+  - ids: #id, #id-v0..n · starts: shows vals[0]
+- `cursorSvg(id)` the pointer (the kit's POINTER) and a ripple ring in the accent that opens where it clicks; place both in .lift
+  - ids: #id (cursor svg, moved with x / y from left/top 0), #id-rp (ripple ring) · starts: hidden; clicks() drives them
+- `clicks(id, from, pts, out)` anim code: the cursor fades in near the first point, glides from `from` and clicks each point [x, y, at] (the tip lands just before at, presses at at, the ripple opens). A point [x, y, at, "drag", x2, dur] presses at (x, y), drags to x2 over dur (move the dragged handle with the same ease, E.inOut, from at + 0.08) and releases, no ripple. out = the time it fades out (optional). Leave 0.2 s between one drag's release and the next point's press.
+- `press(sel, at)` anim code: the clicked element dips and comes back (the click's feedback on the button itself)
 
 ## CSS classes (the scene shell's stylesheet, usable in any scene's html)
 

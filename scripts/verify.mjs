@@ -1,11 +1,13 @@
 // Step 10. Build scenes, run the strict check, and snapshot scenes for side-by-side review with v3.
-// Usage: node verify.mjs <projectDir> [--no-snap] [--dense] [--cuts] [--scenes 05,11] [--small] [--infos] [--allow-sparse-open]
-// --no-snap: build + check only (no snapshots): the fast loop when a fix only needs the check to pass.
+// Usage: node verify.mjs <projectDir> [--dense] [--cuts] [--review] [--scenes 05,11] [--small] [--infos] [--allow-sparse-open]
+// With no snapshot flag it is build + check + frame-0 only (the fast loop when a fix only needs the check to pass;
+// --no-snap is still accepted and means the same).
 // --small: smaller contact-sheet tiles (240 x 427 instead of 360 x 640) for re-checks after a fix.
 // Fails on any build check, check error or warning. The check runs as JSON and only its errors and warnings are
 // printed, one line each with its scene (--infos adds the info findings); the full report path is printed too.
 // A cold first load that hits "Navigation timeout" is retried once with a longer timeout.
-// Snapshots go to snaps/review/ (scene midpoints + one CTA end frame). --dense adds a frame every 0.6 s per scene and
+// --review adds the scene midpoints + one CTA end frame in snaps/review/ (off by default since the BatteryHub reel:
+// the dense sheets show the same frames and more, so reading both only cost tokens). --dense takes a frame every 0.6 s per scene and
 // one contact sheet per scene: snaps/dense/<scene-id>.jpg (index.md lists each sheet's times), so after a fix only
 // that scene's sheet needs looking at. --cuts adds one row of frames across every cut: snaps/cuts/NN-NN.jpg, framed
 // on the handoff's t0 .. land when _plan.cjs has one, else around the scene start (implode, hold cut, fade).
@@ -112,7 +114,8 @@ function sheet(fr, out, cols) {
   fc.push(rows > 1 ? `${rl.join("")}vstack=inputs=${rows}[out]` : `[r0]null[out]`);
   run("ffmpeg", ["-v", "error", "-y", ...fr.flatMap((x) => ["-i", x.f]), "-filter_complex", fc.join(";"), "-map", "[out]", "-frames:v", "1", "-q:v", "4", out]);
 }
-if (!argv.includes("--no-snap")) {
+const snapAny = ["--review", "--dense", "--cuts"].some((k) => argv.includes(k));
+if (!argv.includes("--no-snap") && snapAny) {
   const pick = opt("--scenes");
   const want = pick ? pick.split(",").map((x) => x.trim()).filter(Boolean) : null;
   const SC = want ? T.scenes.filter((s) => want.some((w) => s.id === w || s.line === w || s.id.startsWith(w.padStart(2, "0") + "-"))) : T.scenes;
@@ -120,9 +123,11 @@ if (!argv.includes("--no-snap")) {
   const last = T.scenes[T.scenes.length - 1];
   const at = SC.map((s) => r2(s.start + s.dur / 2));
   if (SC.includes(last)) at.push(r2(T.total - 0.4));
-  console.log(`\n── snapshots${want ? ` (${SC.map((s) => s.id).join(", ")})` : ""} at ${at.join(", ")}`);
-  hf(["snapshot", "--at", at.join(","), "--no-end", "--timeout=30000", "-o", "snaps/review"], { cwd: dir, capture: true });
-  ok(`snapshots: ${path.join(dir, "snaps/review")} (contact-sheet.jpg)`);
+  if (argv.includes("--review")) {
+    console.log(`\n── snapshots${want ? ` (${SC.map((s) => s.id).join(", ")})` : ""} at ${at.join(", ")}`);
+    hf(["snapshot", "--at", at.join(","), "--no-end", "--timeout=30000", "-o", "snaps/review"], { cwd: dir, capture: true });
+    ok(`snapshots: ${path.join(dir, "snaps/review")} (contact-sheet.jpg)`);
+  }
   if (argv.includes("--dense")) {
     const D = path.join(dir, "snaps/dense"), FR = path.join(D, "frames");
     fs.rmSync(FR, { recursive: true, force: true });
@@ -183,5 +188,5 @@ if (!argv.includes("--no-snap")) {
     fs.writeFileSync(path.join(C, "index.md"), index.join("\n") + "\n");
     ok(`cut sheets: ${C} (NN-NN.jpg, times in index.md)`);
   }
-  console.log(`compare against the v3 golden frames:\n  ${path.join(SKILL, "references/golden/contact-sheet-1.jpg")}\n  ${path.join(SKILL, "references/golden/contact-sheet-2.jpg")}`);
+  if (argv.includes("--review")) console.log(`compare against the v3 golden frames:\n  ${path.join(SKILL, "references/golden/contact-sheet-1.jpg")}\n  ${path.join(SKILL, "references/golden/contact-sheet-2.jpg")}`);
 }

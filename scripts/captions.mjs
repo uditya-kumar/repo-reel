@@ -1,97 +1,149 @@
-// Step 7a. Dark v3 captions from the aligned script words.
-// Usage: node captions.mjs <projectDir>
-// Groups break at , . ? ! or a pause > captions.pause, then split into the fewest groups that fit maxWords words and
-// maxChars characters, balanced by width. script/reel.json -> "captions" overrides config.json for one reel.
-// Each group shows from its first word to min(next group, last word end + hold); the active word turns lime.
+// Step 7a. Karaoke captions (DESIGN.md section 8; the /explainer-reel caption system in the reel's brand lime, adopted
+// in the BatteryHub reel, 2026-11-22). Usage: node captions.mjs <projectDir>
+// No plate: bold Inter words float in the caption band. Each word blurs in on its spoken word, the newest word is
+// bold white and earlier words drop to muted grey, and one keyword per sentence gets a Figma-style selection box
+// (lime outline, a soft lime tint, two round lime handles). Groups break at , . ? ! ; : or a pause > captions.pause,
+// then split into the fewest balanced groups that fit maxWords / maxChars; a group longer than lineBreakChars wraps
+// to two lines. Each group stays up until the next one starts and blurs out just before it.
+// script/reel.json -> "captions" overrides config.json for one reel; its "keywords": [{ "word": "taskbar.", "nth": 0 }]
+// (the spoken word(s) as written in the script, punctuation included or not; nth = which occurrence) get the boxes.
 // Writes compositions/captions.html.
 import fs from "node:fs";
 import path from "node:path";
-import { CFG, projectDir, need, rd, ok } from "./_common.mjs";
+import { CFG, projectDir, need, rd, ok, fail } from "./_common.mjs";
 
 const dir = projectDir(process.argv[2]);
 const words = rd(need(path.join(dir, "assets/audio/words.json"), "run align.mjs first"));
 const { total: TOTAL } = rd(need(path.join(dir, "script/timing.json"), "run timing.mjs first"));
-// per-project overrides: script/reel.json -> "captions": { maxWords, maxChars, pause, hold } (same keys as config.json)
 const REEL = path.join(dir, "script/reel.json");
 const C = { ...CFG.captions, ...((fs.existsSync(REEL) && rd(REEL).captions) || {}) };
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const f3 = (n) => n.toFixed(3);
+const keywords = C.keywords || [];
+const key = (w) => String(w).toLowerCase().replace(/[^a-z0-9]/g, "");
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-const phrases = [];
-let cur = [];
-words.forEach((w, k) => {
-  cur.push(w);
-  const nxt = words[k + 1];
-  if (/[,.?!]$/.test(w.text) || !nxt || nxt.start - w.end > C.pause) { phrases.push(cur); cur = []; }
-});
-// split a phrase into the fewest groups that each fit maxWords and maxChars, balanced so the widest group is as narrow
-// as possible (an even split by word count let long words build a 34-character group that ran off the frame)
-const width = (g) => g.reduce((a, x) => a + x.text.length, 0) + g.length - 1;
-function partition(ph, n) {
-  // best[k][i] = narrowest possible widest group when the first i words make k groups
-  const best = Array.from({ length: n + 1 }, () => Array(ph.length + 1).fill(Infinity)), cut = best.map((r) => r.map(() => 0));
-  best[0][0] = 0;
-  for (let k = 1; k <= n; k++)
-    for (let i = 1; i <= ph.length; i++)
-      for (let j = Math.max(0, i - C.maxWords); j < i; j++) {
-        const v = Math.max(best[k - 1][j], width(ph.slice(j, i)));
-        if (v < best[k][i]) { best[k][i] = v; cut[k][i] = j; }
-      }
-  if (!Number.isFinite(best[n][ph.length])) return null;
-  const out = [];
-  for (let k = n, i = ph.length; k > 0; i = cut[k][i], k--) out.unshift(ph.slice(cut[k][i], i));
-  return { groups: out, widest: best[n][ph.length] };
-}
-function split(ph) {
-  for (let n = Math.ceil(ph.length / C.maxWords); n <= ph.length; n++) {
-    const p = partition(ph, n);
-    if (p && p.widest <= C.maxChars) return p.groups;
+// keyword spans (consecutive words) -> Map(firstWordIndex -> {from, to})
+const spans = new Map(), missing = [];
+for (const kw of keywords) {
+  const parts = String(kw.word).trim().split(/\s+/).map(key);
+  let seen = 0, hit = -1;
+  for (let i = 0; i + parts.length <= words.length; i++) {
+    if (parts.every((p, j) => key(words[i + j].text) === p)) { if (seen === (kw.nth || 0)) { hit = i; break; } seen++; }
   }
-  return ph.map((w) => [w]);   // a single word wider than maxChars: one word per group (flagged below)
+  if (hit < 0) missing.push(kw.word); else spans.set(hit, { from: hit, to: hit + parts.length - 1 });
 }
-const groups = phrases.flatMap(split);
+if (missing.length) fail(`caption keyword(s) not in the voice: ${missing.join(", ")} (reel.json -> captions.keywords; spell them as script/cues.md shows)`);
 
-const html = [], js = [];
-groups.forEach((g, gi) => {
-  const gs = g[0].start;
-  const nxt = gi + 1 < groups.length ? groups[gi + 1][0].start : TOTAL;
-  const ge = gi + 1 < groups.length ? Math.min(nxt, g[g.length - 1].end + C.hold) : TOTAL;
-  const spans = g.map((w, wi) => `<span class="cw" id="cap-g${gi}-w${wi}">${esc(w.text)}</span>`);
-  html.push(`      <div class="cg" id="cap-g${gi}"><div class="cbox">${spans.join(" ")}</div></div>`);
-  js.push(`      grp("#cap-g${gi}", ${f3(gs)}, ${f3(ge)}, [${g.map((w) => `[${f3(w.start)}, ${f3(w.end)}]`).join(", ")}]);`);
+// units (a keyword span is one unbreakable unit) -> phrases -> balanced groups
+const units = [];
+for (let i = 0; i < words.length;) {
+  const s = spans.get(i), to = s ? s.to : i;
+  units.push({ from: i, to, kw: s || null, chars: words.slice(i, to + 1).map((w) => w.text).join(" ").length });
+  i = to + 1;
+}
+const phrases = []; let cur = [];
+units.forEach((u, k) => {
+  cur.push(u);
+  const last = words[u.to], next = units[k + 1] ? words[units[k + 1].from] : null;
+  if (!next || /[,.?!;:]$/.test(last.text) || next.start - last.end > C.pause) { phrases.push(cur); cur = []; }
+});
+const nWords = (us) => us.reduce((a, u) => a + u.to - u.from + 1, 0);
+const nChars = (us) => us.reduce((a, u) => a + u.chars, 0) + Math.max(0, us.length - 1);
+const out = [];
+for (const ph of phrases) {
+  let k = 1;
+  while (k < ph.length && (Math.ceil(nWords(ph) / k) > C.maxWords || nChars(ph) / k > C.maxChars)) k++;
+  const target = nChars(ph) / k; let g = [];
+  ph.forEach((u) => {
+    const next = [...g, u];
+    if (g.length && (nChars(next) > target * 1.15 || nWords(next) > C.maxWords || nChars(next) > C.maxChars)) { out.push(g); g = []; }
+    g.push(u);
+  });
+  if (g.length) out.push(g);
+}
+const G = out.map((us) => {
+  const idx = []; us.forEach((u) => { for (let i = u.from; i <= u.to; i++) idx.push(i); });
+  const text = idx.map((i) => words[i].text).join(" ");
+  let br = -1;   // unit index after which the line breaks
+  if (text.length > C.lineBreakChars && us.length >= 2) {
+    let best = Infinity;
+    for (let b = 0; b < us.length - 1; b++) {
+      const a = nChars(us.slice(0, b + 1)), c = nChars(us.slice(b + 1));
+      const d = Math.abs(a - c) + (c < a ? 0 : 0.5);   // a slight preference for a shorter first line
+      if (d < best) { best = d; br = b; }
+    }
+  }
+  return { units: us, idx, br, text, start: words[idx[0]].start };
+});
+G.forEach((g, i) => { const prev = i ? G[i - 1].start : 0; g.start = Math.max(i === 0 ? 0 : prev + 0.05, Math.round((g.start - 0.05) * 100) / 100); });
+G.forEach((g, i) => { g.end = i < G.length - 1 ? G[i + 1].start : TOTAL; });
+// the selection box lands just after the keyword's last word starts
+const kwTime = (u) => Math.round((words[u.to].start + 0.05) * 100) / 100;
+
+const cap = G.map((g, gi) => {
+  let inner = "";
+  g.units.forEach((u, ui) => {
+    const span = (i, extra = "") => `<span class="w${extra}" data-t="${words[i].start.toFixed(2)}">${esc(words[i].text)}</span>`;
+    const sp = ui < g.units.length - 1 && ui !== g.br ? " " : "";
+    if (u.kw) {
+      const ws = []; for (let i = u.from; i <= u.to; i++) ws.push(span(i, " kwd"));
+      inner += `<span class="k" data-t="${kwTime(u).toFixed(2)}">${ws.join('<span class="sp"> </span>')}<span class="sel"><span class="hd tl"></span><span class="hd br"></span></span></span>${sp}`;
+    } else inner += span(u.from) + sp;
+    if (ui === g.br) inner += "<br />";
+  });
+  // data-s / data-d (not data-start / data-duration): the groups are timed by the layer's timeline, not as clips
+  return `      <div id="cap-g${gi}" class="cg" data-s="${g.start.toFixed(2)}" data-d="${(g.end - g.start).toFixed(2)}">${inner}</div>`;
 });
 
 const doc = `<template>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
   <style>
     @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-var.woff2") format("woff2"); font-weight: 100 900; }
-    #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-    #root .cap-layer { position: absolute; inset: 0; }
-    .cg { position: absolute; left: 70px; right: 70px; top: 1420px; height: 120px; display: flex; align-items: center; justify-content: center; opacity: 0; }
-    .cbox { display: block; background: #18191c; border: 3px solid #ecebe6; border-radius: 3px; padding: 12px 20px 14px; font-family: "Inter", sans-serif; font-weight: 600; font-size: 54px; line-height: 1.1; letter-spacing: -0.01em; color: #ecebe6; white-space: nowrap; }
-    .cw { display: inline-block; padding: 0 8px; border-radius: 2px; }
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    .cg { position: absolute; left: 0; top: ${C.top}px; width: 1080px; text-align: center; font-family: "Inter", sans-serif;
+      font-size: ${C.size}px; line-height: 1.14; letter-spacing: -0.015em; overflow: visible; white-space: nowrap; }
+    .w { display: inline-block; font-weight: 700; opacity: 0; white-space: pre; color: ${C.ink}; }
+    .sp { white-space: pre; }
+    .k { position: relative; display: inline-block; isolation: isolate; }
+    .sel { position: absolute; left: -12px; right: -12px; top: 4px; bottom: -2px; border: 3px solid ${C.box}; background: ${C.boxFill}; z-index: 0; opacity: 0; }
+    .k > .w, .k > .sp { position: relative; z-index: 1; }
+    .hd { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: ${C.box}; border: 3px solid #0e0f11; }
+    .hd.tl { left: -11px; top: -11px; } .hd.br { right: -11px; bottom: -11px; }
   </style>
   <div id="root" data-composition-id="captions" data-start="0" data-duration="${TOTAL}" data-width="1080" data-height="1920">
-    <div id="cap-layer" class="clip cap-layer" data-start="0" data-duration="${TOTAL}" data-track-index="1">
-${html.join("\n")}
+    <div id="cap-layer" class="clip" style="position:absolute;inset:0" data-start="0" data-duration="${TOTAL}" data-track-index="1">
+${cap.join("\n")}
     </div>
   </div>
   <script>
     (function () {
       const tl = gsap.timeline({ paused: true });
-      const grp = (sel, s, e, ws) => {
-        // v3 used a 0.14 s opacity fade; a clip wipe keeps the same rise but never shows half-transparent text,
-        // which the contrast audit flags whenever a sample lands inside a fade with the first word lit
-        tl.set(sel, { opacity: 1 }, s);
-        tl.fromTo(sel, { clipPath: "inset(100% 0% 0% 0%)", y: 10 }, { clipPath: "inset(0% 0% 0% 0%)", y: 0, duration: 0.14, ease: "power2.out" }, s);
-        tl.set(sel, { opacity: 0 }, e);
-        ws.forEach(([a, b], i) => {
-          const w = sel + "-w" + i;
-          tl.set(w, { backgroundColor: "#d3f654", color: "#0e0f11" }, a);
-          tl.set(w, { backgroundColor: "rgba(211, 246, 84, 0)", color: "#ecebe6" }, b);
+      const gs = document.querySelectorAll("#root .cg");
+      gs.forEach((g, gi) => {
+        const end = parseFloat(g.dataset.s) + parseFloat(g.dataset.d);
+        const ws = Array.from(g.querySelectorAll(".w"));
+        // every tween lands before the group's exit starts (end - 0.08), so none of them tails over it
+        const fit = (t, d) => Math.max(0.04, Math.min(d, end - 0.085 - t));
+        ws.forEach((w, i) => {
+          const t = parseFloat(w.dataset.t);
+          tl.fromTo(w, { opacity: 0, filter: "blur(12px)", y: 8 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: fit(t, 0.16), ease: "expo.out" }, t);
+          // the newest word is bold white; earlier words drop to muted regular (keywords keep their weight)
+          const next = ws.slice(i + 1).find((x) => parseFloat(x.dataset.t) > t);
+          if (next && !w.classList.contains("kwd")) {
+            const nt = Math.max(parseFloat(next.dataset.t), t + fit(t, 0.16));
+            tl.to(w, { color: "${C.muted}", fontWeight: 450, duration: fit(nt, 0.14), ease: "power2.out" }, nt);
+          }
         });
-      };
-${js.join("\n")}
+        g.querySelectorAll(".k").forEach((k) => {
+          const t = parseFloat(k.dataset.t), sel = k.querySelector(".sel");
+          tl.fromTo(sel, { opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1, duration: fit(t, 0.22), ease: "back.out(1.6)" }, t);
+          tl.fromTo(sel.querySelectorAll(".hd"), { scale: 0 }, { scale: 1, duration: fit(t + 0.13, 0.2), ease: "back.out(2)", stagger: 0.05 }, t + 0.08);
+        });
+        if (gi < gs.length - 1) {
+          tl.to(g.querySelectorAll(".w, .sel"), { opacity: 0, filter: "blur(6px)", duration: 0.08, ease: "power2.in" }, end - 0.08);
+          tl.set(g, { opacity: 0, visibility: "hidden" }, end);
+        }
+      });
+      tl.set({}, {}, ${TOTAL});
       window.__timelines["captions"] = tl;
     })();
   </script>
@@ -99,7 +151,8 @@ ${js.join("\n")}
 `;
 fs.mkdirSync(path.join(dir, "compositions"), { recursive: true });
 fs.writeFileSync(path.join(dir, "compositions/captions.html"), doc);
-ok(`captions.html: ${groups.length} groups`);
-const long = groups.filter((g) => width(g) > C.maxChars);
-if (long.length) console.log(`⚠ single words wider than ${C.maxChars} characters (check they fit 940 px): ${long.map((g) => g.map((w) => w.text).join(" ")).join(" | ")}`);
-console.log(`  widest group: ${Math.max(...groups.map(width))} characters (max ${C.maxChars}, ${C.maxWords} words)`);
+ok(`captions.html: ${G.length} groups, ${spans.size} keyword box(es), top ${C.top}px, ${C.size}px`);
+if (!keywords.length) console.log(`⚠ no caption keywords: add one per line in script/reel.json -> "captions": { "keywords": [{ "word": "..." }] } (DESIGN.md 8), then re-run captions`);
+const long = G.filter((g) => g.text.length > C.maxChars);
+if (long.length) console.log(`⚠ groups wider than ${C.maxChars} characters (check they fit the frame): ${long.map((g) => g.text).join(" | ")}`);
+console.log(`  widest group: ${Math.max(...G.map((g) => g.text.length))} characters (max ${C.maxChars}, ${C.maxWords} words, 2 lines over ${C.lineBreakChars})`);

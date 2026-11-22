@@ -1,3 +1,5 @@
+> **repo-reel note (2026-11-20):** custom app UI in a reel is now drawn as a close, simplified **light-mode replica of the product's own interface**, with a cursor doing the clicks (`scripts/lib/light.cjs`, DESIGN.md 5.9). This dark Linear guideline still sets the type scale (× 1.5) and the mechanics, and is the style for a UI that has no light theme.
+
 # Linear — Style Reference
 > midnight precision instrument
 

@@ -14,14 +14,20 @@
     "trimPost": 0.08,
     "loudnorm": "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000",
     "minSeconds": 44,
-    "maxSeconds": 87.5
+    "maxSeconds": 87.5,
+    "tighten": {
+      "keep": 0.18,
+      "min": 0.2,
+      "noise": "-32dB",
+      "tail": 0.12
+    }
   },
   "asr": {
     "parakeetCache": "~/.cache/hyperframes/parakeet/parakeet-tdt-0.6b-v3-int8"
   },
   "music": {
     "file": "",
-    "refLufs": -7.0,
+    "refLufs": -7,
     "refVolume": 0.134896,
     "fadeIn": 0.3,
     "mediaStartA": 0.3,
@@ -39,8 +45,14 @@
   "captions": {
     "maxWords": 4,
     "maxChars": 24,
-    "pause": 0.35,
-    "hold": 0.6
+    "pause": 0.3,
+    "lineBreakChars": 14,
+    "top": 1392,
+    "size": 72,
+    "ink": "#ffffff",
+    "muted": "#6e6e6e",
+    "box": "#d3f654",
+    "boxFill": "rgba(211, 246, 84, 0.2)"
   },
   "render": {
     "fps": 30,

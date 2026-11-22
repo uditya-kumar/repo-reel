@@ -1,5 +1,8 @@
 // Step 4.1 in one command: every GitHub capture the reel can need, in headless Chrome (dark, DPR 2), no MCP calls.
-// Usage: node capture.mjs <projectDir> [--only header,readme,tall,card,images] [--blur W:H:X:Y] [--tall 1700]
+// Usage: node capture.mjs <projectDir> [--with tall,card] [--only header,readme,tall,card,images] [--blur W:H:X:Y] [--tall 1700]
+// Default: header, readme, images. tall and card are only for a full-bleed README scroll or a repo-card hook, so they
+// are taken only when asked for (--with tall / --with card, or --only); since the BatteryHub reel they were skipped
+// by default because most reels never used them.
 //   header  assets/shots/repo-header.png         2560 x 1300: repo name, About, stars (the CTA's repo window)
 //   readme  renders/<slug>-readme-9x16.png       1080 x 1920: the README top, to post alongside the reel
 //   tall    assets/shots/readme-tall.png         1080 x (2 x --tall, default 3400): the full-bleed README scroll
@@ -18,10 +21,11 @@ import { sheet, size } from "./peek.mjs";
 const a = process.argv, opt = (k) => { const i = a.indexOf(k); return i > 0 ? a[i + 1] : null; };
 const dir = projectDir(a[2]);
 const reel = rd(need(path.join(dir, "script/reel.json"), "run scaffold.mjs first"));
-const ALL = ["header", "readme", "tall", "card", "images"];
-const only = opt("--only") ? opt("--only").split(",").map((s) => s.trim()) : ALL;
+const ALL = ["header", "readme", "tall", "card", "images"], DEFAULT = ["header", "readme", "images"];
+const list = (k) => (opt(k) ? opt(k).split(",").map((s) => s.trim()).filter(Boolean) : []);
+const only = opt("--only") ? list("--only") : [...DEFAULT, ...list("--with")];
 const bad = only.filter((s) => !ALL.includes(s));
-if (bad.length) fail(`--only: unknown ${bad.join(", ")} (one of ${ALL.join(", ")})`);
+if (bad.length) fail(`--only / --with: unknown ${bad.join(", ")} (one of ${ALL.join(", ")})`);
 const SH = path.join(dir, "assets/shots"), repoUrl = reel.repoUrl || `https://github.com/${reel.owner}/${reel.repo}`;
 fs.mkdirSync(SH, { recursive: true });
 

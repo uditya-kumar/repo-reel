@@ -1,6 +1,7 @@
 // First-run check (and safe to run any time). Verifies tools, Python packages, model files and the music bed.
-// Usage: node setup.mjs [--quick] [--install-runtime]
+// Usage: node setup.mjs [--quick] [--voice] [--install-runtime]
 //   --quick            size checks only (skip sha256 of ~1 GB of models)
+//   --voice            the user supplies the recording: skip Python and the Kokoro TTS model (only tts.py needs them)
 //   --install-runtime  run `hyperframes models install parakeet` to fetch the small sherpa-onnx runtime
 //                      (only after the model files are verified, so it never re-downloads the model)
 // Never downloads a model. Missing model files -> prints the official links and where to put them.
@@ -10,6 +11,7 @@ import { CFG, SKILL, HERE, run, hf, duration, lufs, r2 } from "./_common.mjs";
 import { MODELS, modelDir, checkGroup, explain, syncParakeet, parakeetRuntime, parakeetCache, musicFile } from "./models.mjs";
 
 const deep = !process.argv.includes("--quick");
+const ownVoice = process.argv.includes("--voice");
 const todo = [];
 const pass = (m) => console.log(`  ✓ ${m}`);
 const bad = (m, fix) => { console.log(`  ✗ ${m}`); todo.push(fix || m); };
@@ -36,9 +38,10 @@ const hfv = has("npx", ["--yes", CFG.hyperframes, "--version"]);
 hfv ? pass(`${CFG.hyperframes} (${hfv})`) : bad(`${CFG.hyperframes} did not run`, `check npm/network, then: npx --yes ${CFG.hyperframes} --version`);
 
 console.log("\nPython");
-const py = has(CFG.python);
+if (ownVoice) console.log("  · skipped (--voice: your own recording, no Kokoro TTS)");
+const py = ownVoice ? "skip" : has(CFG.python);
 if (!py) bad(`"${CFG.python}" not found`, `install Python 3.10+ (https://python.org) or set "python" in ${path.join(HERE, "config.local.json")}`);
-else {
+else if (!ownVoice) {
   pass(`${py} (${CFG.python})`);
   const r = run(CFG.python, ["-c", "import kokoro_onnx, soundfile, numpy, importlib.metadata as m; print(m.version('kokoro-onnx'))"], { capture: true, allowFail: true });
   r.status === 0 ? pass(`kokoro-onnx ${r.stdout.trim()}, soundfile, numpy`)
@@ -46,8 +49,9 @@ else {
 }
 
 console.log(`\nModels${deep ? " (size + sha256)" : " (size only)"}`);
-const kok = await checkGroup("kokoro", { deep });
-kok.length ? bad(`Kokoro: ${kok.length} file(s) missing or wrong`, explain("kokoro", kok)) : pass(`Kokoro in ${modelDir("kokoro")}`);
+const kok = ownVoice ? [] : await checkGroup("kokoro", { deep });
+if (ownVoice) console.log("  · Kokoro skipped (--voice)");
+else kok.length ? bad(`Kokoro: ${kok.length} file(s) missing or wrong`, explain("kokoro", kok)) : pass(`Kokoro in ${modelDir("kokoro")}`);
 
 const cacheOk = !(await checkGroup("parakeet", { dir: parakeetCache(), deep })).length;
 const par = await checkGroup("parakeet", { deep });

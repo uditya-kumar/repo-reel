@@ -685,7 +685,62 @@ const HELPERS = `
         tl.set(s, { x: pts[0][0], y: pts[0][1] }, 0);
         tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: 0.01 }, at);
         tl.to(s, { keyframes: kf, ease: "none", duration: dur, repeat: Math.max(0, reps) }, at);
-      };`;
+      };
+      // ---- explainer transitions (from /explainer-reel's XR, Prism reel; DESIGN.md 7 "Explainer transitions") ----
+      // a CSS blur filter value of n px (the explainer transitions blur as they move; motion only, never a resting look)
+      const BL = (n) => "blur(" + n + "px)";
+      // component entrance (XR.enter): fade + scale 0.95 + rise + blur 12 -> sharp, E.out. For drawn windows, cards,
+      // tag rows and readouts that arrive on their word. o = { y (60), s (0.95), d (0.5), blur (12), stagger }
+      const enter = (s, at, o = {}) => tl.fromTo(s, { opacity: 0, y: o.y == null ? 60 : o.y, scale: o.s || 0.95, filter: BL(o.blur == null ? 12 : o.blur) },
+        { opacity: 1, y: 0, scale: 1, filter: BL(0), duration: o.d || 0.5, ease: E.out, stagger: o.stagger || 0, transformOrigin: "50% 50%" }, at);
+      // component exit (XR.exit): fade + scale down + blur, E.in, about 40% of an entrance; overlap the next entrance
+      const exit = (s, at, o = {}) => tl.fromTo(s, { opacity: 1, scale: 1, y: 0, filter: BL(0) },
+        { opacity: 0, scale: o.s || 0.95, y: o.y || 0, filter: BL(o.blur == null ? 12 : o.blur), duration: o.d || 0.2, ease: E.in, stagger: o.stagger || 0, transformOrigin: "50% 50%", immediateRender: false }, at);
+      // list rows and small parts (XR.rows): a 16px rise with a light blur, staggered 0.07
+      const rows = (s, at, o = {}) => enter(s, at, { y: 16, s: 1, d: 0.35, blur: 8, stagger: 0.07, ...o });
+      // text or a label blurs in where it stands (XR.blur), no move; stagger 0.067 across several
+      const blurIn = (s, at, o = {}) => tl.fromTo(s, { opacity: 0, filter: BL(o.blur || 8) }, { opacity: 1, filter: BL(0), duration: o.d || 0.2, ease: E.out, stagger: o.stagger == null ? 0.067 : o.stagger }, at);
+      // chips, tags, badges, checks (XR.pop) as a blur pop: scale 0.6 -> 1 with a blur, E.out (the reel bans
+      // overshoot, so no back.out spring); o = { from (0.6), d (0.32), stagger }
+      const bpop = (s, at, o = {}) => tl.fromTo(s, { opacity: 0, scale: o.from || 0.6, filter: BL(8) },
+        { opacity: 1, scale: 1, filter: BL(0), duration: o.d || 0.32, ease: E.out, stagger: o.stagger || 0, transformOrigin: "50% 50%" }, at);
+      // swap one element for another on the same spot (XR.swap): the old blurs out, the new blurs in 0.08 s later
+      const swap = (a, b, at) => {
+        tl.fromTo(a, { opacity: 1, filter: BL(0) }, { opacity: 0, filter: BL(8), duration: 0.14, ease: E.in, immediateRender: false }, at);
+        tl.fromTo(b, { opacity: 0, filter: BL(8) }, { opacity: 1, filter: BL(0), duration: 0.16, ease: E.out }, at + 0.08);
+      };
+      // number roll-up (XR.count): the text of sel counts from -> to over [a, b], en-US separators, tabular figures.
+      // o = { dec (0), prefix, suffix, ease (E.outQ) }
+      const count = (sel, from, to, a, b, o = {}) => {
+        const el = document.querySelector(sel), pv = { v: from };
+        const paint = () => { if (el) el.textContent = (o.prefix || "") + Number(pv.v).toLocaleString("en-US", { minimumFractionDigits: o.dec || 0, maximumFractionDigits: o.dec || 0 }) + (o.suffix || ""); };
+        tl.fromTo(pv, { v: from }, { v: to, duration: Math.max(0.05, b - a), ease: o.ease || E.outQ, onUpdate: paint, onStart: paint }, a);
+      };
+      // world flip, out side (XR.whipOutScene): the whole scene (its .lift) whips up with a vertical smear: y -300,
+      // scaleY 1.6, blur 18, fade, 0.18 s E.in. Call at D - 0.2 and return fade: false; the next scene calls whipIn + flash.
+      const whipOut = (p, at, o = {}) => tl.fromTo(o.sel || "#" + p + "-lift", { y: 0, scaleY: 1, opacity: 1, filter: BL(0) },
+        { y: o.y || -300, scaleY: 1.6, opacity: 0, filter: BL(18), duration: 0.18, ease: E.in, transformOrigin: "50% 50%", immediateRender: false }, at);
+      // world flip, in side (XR.whipInScene): the scene lands from below out of the smear: y 70, scaleY 1.3, blur 12
+      // -> rest, 0.5 s E.out. Call at 0.02 (with flash at 0). o.sel = one element instead of the whole scene.
+      const whipIn = (p, at, o = {}) => tl.fromTo(o.sel || "#" + p + "-lift", { y: o.y || 70, scaleY: 1.3, opacity: o.fade === false ? 1 : 0, filter: BL(12) },
+        { y: 0, scaleY: 1, opacity: 1, filter: BL(0), duration: o.d || 0.5, ease: E.out, transformOrigin: "50% 50%" }, at);
+      // the world flip's one-frame mid-grey flash (#8a8a8a over the whole frame; put L.flashLayer(p) in the scene's over)
+      const flash = (p, at = 0) => { tl.set("#" + p + "-fx", { opacity: 1 }, at); tl.to("#" + p + "-fx", { opacity: 0, duration: 0.1, ease: E.out }, at + 0.04); };
+      // focus pull, out side (XR.focusOut): the scene blurs and grows a touch as it fades (scale 1.06, blur 14,
+      // 0.35 s E.in). For a cut between two unrelated pictures in the same world (a 2D scene into a screenshot or 3D).
+      const focusOut = (p, at, o = {}) => tl.fromTo(o.sel || "#" + p + "-lift", { opacity: 1, scale: 1, filter: BL(0) },
+        { opacity: 0, scale: o.s || 1.06, filter: BL(o.blur || 14), duration: o.d || 0.35, ease: E.in, transformOrigin: "540px 805px", immediateRender: false }, at);
+      // focus pull, in side (XR.focusIn): the next scene comes into focus from scale 0.94 and blur 14, 0.45 s E.out
+      const focusIn = (p, at = 0, o = {}) => tl.fromTo(o.sel || "#" + p + "-lift", { opacity: 0, scale: o.s || 0.94, filter: BL(o.blur || 14) },
+        { opacity: 1, scale: 1, filter: BL(0), duration: o.d || 0.45, ease: E.out, transformOrigin: "540px 805px" }, at);
+      // zoom into an object (the explainer's "going inside a thing"): the scene's .lift scales up about the object
+      // (pt = its centre in .lift px) until it fills the frame, blurring and fading out, 0.4 s E.in. The next
+      // scene opens with zoomFrom. o = { k (3.2), d (0.4), blur (10) }
+      const zoomInto = (p, at, pt, o = {}) => tl.fromTo("#" + p + "-lift", { scale: 1, opacity: 1, filter: BL(0) },
+        { scale: o.k || 3.2, opacity: 0, filter: BL(o.blur || 10), duration: o.d || 0.4, ease: E.in, transformOrigin: pt[0] + "px " + pt[1] + "px", immediateRender: false }, at);
+      // the inside emerges: the next scene grows out of the zoom from scale 0.86 and a blur, 0.5 s E.out (call at 0)
+      const zoomFrom = (p, at = 0, o = {}) => tl.fromTo("#" + p + "-lift", { scale: o.s || 0.86, opacity: 0, filter: BL(o.blur || 10) },
+        { scale: 1, opacity: 1, filter: BL(0), duration: o.d || 0.5, ease: E.out, transformOrigin: (o.pt ? o.pt[0] + "px " + o.pt[1] + "px" : "540px 805px") }, at);`;
 
 // lift: vertical offset that centres the scene's art in the grid field (y 170 -> 1305)
 const LIMES = [T.lime, T.limeL, T.limeR].map((c) => `fill="${c}"`);
@@ -700,6 +755,10 @@ function scene(o) { return limeEdges(sceneRaw(o)); }
 const STAGE_K = 1.0;
 // a rect [x, y, w, h] in .lift coords that covers the whole 1080 x 1920 screen (lift 0, camera at rest): full-bleed shots
 const fullBleed = () => [540 - 540 / STAGE_K, 805 - 805 / STAGE_K, 1080 / STAGE_K, 1920 / STAGE_K].map(r3);
+// the world flip's flash layer (DESIGN.md 7 "Explainer transitions"): a full-frame mid-grey #8a8a8a sheet, hidden
+// until flash(p, at) fires it for one frame. Put it in the receiving scene's over (it covers the whole frame).
+// ids: #<p>-fx · starts: hidden (opacity 0); flash(p, 0) shows it for one frame and fades it
+const flashLayer = (p) => `<div id="${p}-fx" data-layout-ignore data-layout-allow-overlap style="position:absolute;left:${r3(540 - 540 / STAGE_K)}px;top:${r3(805 - 805 / STAGE_K)}px;width:${r3(1080 / STAGE_K)}px;height:${r3(1920 / STAGE_K)}px;background:#8a8a8a;opacity:0;z-index:20"></div>`;
 // over: HTML in the stage's screen layer (above the camera; morph frames of cross-cut handoffs live here).
 // cam: { s, x, y, t0, t1 } = one eased camera move to (scale s, offset x/y) over local t0..t1 (default: a 6px rise settled within SETTLE; the stage is already drawn STAGE_K larger, so no scale push).
 // fade: false for scenes that hand off to the next one through a match cut (nothing to clear: the cut is the transition).
@@ -1469,6 +1528,6 @@ module.exports = {
   CSS, HELPERS, scene, sceneRaw, limeEdges, keyOf, makeCues, ctaScene, ctaRects, ctaCut, todoScene,
   screenWin, fitShot, shotBox, agentWin, rails, dimLine, stretch, lensIn, lensOut, converge, pushScreens, zoomIn,
   flatPath, pathPts, spark, sparkRun, ping, sdraw, seed, implode, seedIn, odo, roll, chrome,
-  STAGE_K, fullBleed, kword, hold, wordCount, kspan, swapPlate, regionOf, boundsOf, hullOf, isoHull, isoBounds, objBox, plan,
+  STAGE_K, fullBleed, flashLayer, kword, hold, wordCount, kspan, swapPlate, regionOf, boundsOf, hullOf, isoHull, isoBounds, objBox, plan,
   phoneFrame, monitorFront, pad, padAt,
 };

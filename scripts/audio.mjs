@@ -1,7 +1,10 @@
-// Steps 4-7 in one go, after the script is approved: tts -> transcribe -> align -> timing -> captions -> assemble -> plan.
+// Steps 4-7 in one go, after the script is approved: tts -> transcribe -> align -> timing -> captions -> assemble.
+// (The _plan.cjs stub step was dropped after the BatteryHub reel: the plan was always rewritten by hand. plan.mjs
+// still writes a stub when run on its own.)
 // Usage: node audio.mjs <projectDir> [--from align]   (--from skips earlier steps, e.g. after editing words by hand)
 //        node audio.mjs <projectDir> --voice <file>   (your own recording instead of Kokoro: voice.mjs replaces
-//                                                     tts -> transcribe -> align, then timing ... plan run as usual)
+//                                                     tts -> transcribe -> align, then timing ... assemble run as usual)
+//        node audio.mjs <projectDir> --voice <file> --tighten   (also cut the recording's pauses; loudness levelled once)
 // A project that uses your own voice is never re-voiced by Kokoro by accident: a plain run (or --from tts) stops and
 // says how to go on; --tts replaces your recording with Kokoro on purpose.
 import fs from "node:fs";
@@ -18,12 +21,11 @@ const STEPS = [
   ["timing", "node", [path.join(HERE, "timing.mjs"), dir]],
   ["captions", "node", [path.join(HERE, "captions.mjs"), dir]],
   ["assemble", "node", [path.join(HERE, "assemble.mjs"), dir]],
-  ["plan", "node", [path.join(HERE, "plan.mjs"), dir]],   // writes the _plan.cjs stub once; never overwrites it
 ];
 let steps;
 if (voice) {
   if (arg("--from")) fail("--voice and --from don't mix: --voice always starts from the recording");
-  steps = [["voice", "node", [path.join(HERE, "voice.mjs"), dir, path.resolve(voice)]], ...STEPS.slice(3)];
+  steps = [["voice", "node", [path.join(HERE, "voice.mjs"), dir, path.resolve(voice), ...(process.argv.includes("--tighten") ? ["--tighten"] : [])]], ...STEPS.slice(3)];
 } else {
   const f = arg("--from");
   const from = f ? STEPS.findIndex((s) => s[0] === f) : 0;
@@ -40,4 +42,4 @@ for (const [name, cmd, args] of steps) {
   console.log(`\n══ ${name}`);
   run(cmd, args, { cwd: dir });
 }
-console.log(`\nnext: read script/cues.md (word times) and API.md (kit helpers), fill scripts/scenes/_plan.cjs, write scripts/scenes/NN-<id>.cjs per scene, then node "${path.join(HERE, "verify.mjs")}" "${dir}"`);
+console.log(`\nnext: read script/cues.md (word times) and API.md (kit helpers), write scripts/scenes/_plan.cjs (a call to L.plan; API.md "plan"), write scripts/scenes/NN-<id>.cjs per scene, then node "${path.join(HERE, "verify.mjs")}" "${dir}"`);

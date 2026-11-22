@@ -70,11 +70,12 @@ for (const line of src) {
   if (m && /^\./.test(m[1]) && m[2]) css.push({ sel: m[1], doc: m[2] });   // undocumented rules are shell internals
 }
 
-// the drawn-app-UI module (kit/scripts/lib/ui.cjs, DESIGN.md 5.9): its pieces are declared two spaces in, inside
-// module.exports = (L) => { ... return { ... } }, each with a comment above
-const UI = path.join(SKILL, "kit/scripts/lib/ui.cjs");
-const uiItems = [];
-if (fs.existsSync(UI)) {
+// the drawn-app-UI modules (kit/scripts/lib/ui.cjs and the light replica kit light.cjs, DESIGN.md 5.9): their pieces
+// are declared two spaces in, inside module.exports = (L) => { ... return { ... } }, each with a comment above
+const modItems = (file) => {
+  const UI = path.join(SKILL, "kit/scripts/lib", file);
+  const uiItems = [];
+  if (!fs.existsSync(UI)) return uiItems;
   const u = fs.readFileSync(UI, "utf8").replace(/\r\n/g, "\n").split("\n");
   const ret = u.join("\n").match(/\n  return \{([^}]*)\};/);
   const names = new Set(ret ? ret[1].split(/[\s,]+/).filter(Boolean) : []);
@@ -90,7 +91,9 @@ if (fs.existsSync(UI)) {
     uiItems.push({ name, params, doc: doc.join(" ").replace(/\s+/g, " "), meta: meta.join(" ").replace(/\s+/g, " ") });
   });
   for (const n of names) if (!done.has(n)) uiItems.push({ name: n, params: null, doc: "", meta: "" });
-}
+  return uiItems;
+};
+const uiItems = modItems("ui.cjs"), lightItems = modItems("light.cjs");
 
 const fmt = (it) => `- \`${it.name}${it.params != null ? `(${it.params.replace(/\s+/g, " ")})` : ""}\`${it.doc ? ` ${it.doc}` : ""}` +
   (it.meta ? `\n  - ${it.meta}` : "");
@@ -111,6 +114,9 @@ const md = [
   ...(uiItems.length ? ["## Drawn app UI (kit/scripts/lib/ui.cjs: `const U = require(\"../lib/ui.cjs\")(L), C = U.C`; DESIGN.md 5.9, kit/InterfaceDesignGuideline.md)", "",
     "Every drawn app window shows real contents built from these (never placeholder blocks). `C` = the guideline's colour tokens.", "",
     ...uiItems.map(fmt), ""] : []),
+  ...(lightItems.length ? ["## Light replica UI (kit/scripts/lib/light.cjs: `const F = require(\"../lib/light.cjs\")(L, { acc: \"#5a5cf0\" }), C = F.C`; DESIGN.md 5.9)", "",
+    "The default for every custom app window: a close, simplified replica of the product's own UI in its light theme, with the cursor doing every click and drag. Pass the product's colours; `F.PAL` is the data palette (DESIGN.md 2).", "",
+    ...lightItems.map(fmt), ""] : []),
   "## CSS classes (the scene shell's stylesheet, usable in any scene's html)",
   "",
   ...css.map((c) => `- \`${c.sel}\`${c.doc ? ` ${c.doc}` : ""}`),
@@ -130,5 +136,5 @@ if (process.argv.includes("--check")) {
   ok("kit/API.md matches the kit lib");
 } else {
   fs.writeFileSync(OUT, md);
-  ok(`kit/API.md: ${helpers.length} timeline helpers, ${seen.size} lib exports, ${uiItems.length} ui pieces (${md.split("\n").length} lines)`);
+  ok(`kit/API.md: ${helpers.length} timeline helpers, ${seen.size} lib exports, ${uiItems.length} ui pieces, ${lightItems.length} light pieces (${md.split("\n").length} lines)`);
 }

@@ -15,12 +15,21 @@ const grid = () => {
   for (let i = 0; i < 11; i++) { const x = 58 + 96.4 * i; g += `<line x1="${x}" y1="305" x2="${x}" y2="1305" stroke="${T.grid}" stroke-width="2"/>`; }
   return g + `<line x1="58" y1="800" x2="1022" y2="800" stroke="${T.grid}" stroke-width="2"/>`;
 };
-const caption = (words, active) =>
-  `<div style="position:absolute;left:0;width:1080px;top:1420px;height:120px;display:flex;justify-content:center;align-items:center">` +
-  `<div style="background:${T.hi};border:2.5px solid ${T.ink};padding:10px 22px;font-size:54px;font-weight:600;display:flex;gap:16px">` +
-  words.split(" ").map((w) => w === active
-    ? `<span style="background:${T.lime};color:${T.on};padding:0 10px;border:2.5px solid ${T.on}">${w}</span>`
-    : `<span style="padding:0 2px">${w}</span>`).join("") + `</div></div>`;
+// the karaoke caption as it stands at a key frame (DESIGN.md 8): words up to `active` are shown (later ones haven't
+// appeared yet), `active` is bold white, earlier words muted grey; `kw` (a word of the group) wears the lime selection box
+const caption = (words, active, kw) => {
+  const ws = words.split(" "), ai = Math.max(0, ws.indexOf(active)), shown = active ? ws.slice(0, ai + 1) : ws;
+  return `<div style="position:absolute;left:0;width:1080px;top:1392px;text-align:center;font-size:72px;line-height:1.14;letter-spacing:-0.015em;white-space:nowrap">` +
+    shown.map((w, i) => {
+      const last = i === shown.length - 1, isK = kw && w === kw;
+      const st = `font-weight:${last || isK ? 700 : 450};color:${last || isK ? "#ffffff" : "#6e6e6e"}`;
+      return isK
+        ? `<span style="position:relative;display:inline-block;${st}"><span style="position:absolute;left:-12px;right:-12px;top:4px;bottom:-2px;border:3px solid ${T.lime};background:rgba(211,246,84,0.2)"></span>` +
+          `<span style="position:absolute;left:-23px;top:-7px;width:18px;height:18px;border-radius:50%;background:${T.lime};border:3px solid ${T.on}"></span>` +
+          `<span style="position:absolute;right:-23px;bottom:-13px;width:18px;height:18px;border-radius:50%;background:${T.lime};border:3px solid ${T.on}"></span><span style="position:relative">${w}</span></span>`
+        : `<span style="${st}">${w}</span>`;
+    }).join(" ") + `</div>`;
+};
 // screen frame: a screenshot in a bare outline, no title bar (DESIGN.md 5.7); img fills the content width; o.h = fixed height, o.z = zoom inside the frame [scale, originX, originY], o.cover, o.inner)
 const shotWin = (x, y, w, src, ar, o = {}) => {
   const iw = w - 5, ih = o.h ? o.h - 5 : Math.round(iw / ar);
@@ -62,8 +71,8 @@ const zoomRect = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height
 const ann = (inner) => `<svg class="art" viewBox="0 0 1080 1920" style="z-index:5"><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${PINK}"/></marker></defs>${inner}</svg>`;
 
 // ---------- page ----------
-// key frame f = { k: "A", t: "2.8", cap: "caption words", act: "lit word", body: html, ann: svg }
-const frame = (f) => `<div class="fr"><div class="fi"><div class="sc">${svg(grid())}${f.body}${caption(f.cap, f.act)}${f.ann ? ann(f.ann) : ""}</div></div>` +
+// key frame f = { k: "A", t: "2.8", cap: "caption words", act: "newest word", kw: "keyword with the lime box" (optional), body: html, ann: svg }
+const frame = (f) => `<div class="fr"><div class="fi"><div class="sc">${svg(grid())}${f.body}${caption(f.cap, f.act, f.kw)}${f.ann ? ann(f.ann) : ""}</div></div>` +
   `<div class="ft"><b>${f.k}</b> @ ${f.t}s &nbsp;·&nbsp; “${f.act}”</div></div>`;
 // scene s = { n, name, t, vo, a, b, steps: [html], out, assets, strip?: [[shot path under assets/shots/, label]] }
 const card = (s) => `<section class="card">

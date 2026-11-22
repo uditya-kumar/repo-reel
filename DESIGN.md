@@ -14,12 +14,12 @@ Visual references: `references/style-reference-dark.png` (target look) and `refe
 
 This is a calm, technical, editorial product illustration on a near-black page.
 Dark-grey **isometric objects** are drawn with **thin, even, off-white outlines** and flat fills. They sit on a faint **column grid**.
-A single **acid-lime accent** marks the meaningful parts: data flow, check tags, progress and the active caption word. Everything else stays neutral.
+An **acid-lime brand accent** marks the reel's own signals: check tags, plates, the caption keyword box and the CTA. **Visual components** (lanes, threads, segments, chart series, progress, a file map, data flowing between objects) may use the colourful **data palette** (section 2) instead of lime alone, so many parallel things can be told apart. Everything else stays neutral.
 Text uses **Inter**, laid out like a printed spec sheet: small all-caps callout labels with leader lines. There is **no header block and no hero word** (no title, kicker, subtitle or big per-frame heading). The illustration carries each frame, and the captions carry the words.
 There are no gradients, drop shadows, glows, rounded "app UI" chrome or hand-drawn wobble in the reel's own frame. It should feel like a diagram from a well-designed hardware manual.
-The one exception is a **drawn app interface** (a Claude Code session, the app a tool builds, a dashboard): it is drawn as the real product UI with real contents, in the interface guideline `kit/InterfaceDesignGuideline.md` (section 5.9), never as grey placeholder blocks.
+The one exception is a **drawn app interface** (the product's own app, a downloader, a dialog, a dashboard): it is drawn as a **close, simplified replica of the product's real UI in its light theme**, with real contents, and a **cursor** does every click and drag in it (section 5.9). Never grey placeholder blocks.
 
-**Keywords:** isometric, line art, technical manual, editorial, quiet, precise, monochrome plus one accent.
+**Keywords:** isometric, line art, technical manual, editorial, quiet, precise, monochrome plus a lime accent and a colourful data palette.
 
 ---
 
@@ -28,7 +28,7 @@ The one exception is a **drawn app interface** (a Claude Code session, the app a
 | Token | Hex | Role |
 |---|---|---|
 | `paper` | `#0E0F11` | Page background, the dominant colour. Near-black with a faint cool cast. |
-| `hi` (paper-hi) | `#18191C` | Raised flat surfaces: label plates, caption plates, app windows and title bars, keys, LEDs. |
+| `hi` (paper-hi) | `#18191C` | Raised flat surfaces: label plates, app windows and title bars, keys, LEDs. |
 | `sheet` | `#16171A` | Paper sheets and document faces. |
 | `grid` | `#24252A` | Column-grid rules and the mid horizontal rule. |
 | `rule` | `#34363B` | Hairline at the bottom edge of the grid field. |
@@ -39,17 +39,27 @@ The one exception is a **drawn app interface** (a Claude Code session, the app a
 | `g900` | `#0A0B0C` | Screens and dark insets (phone screen, laptop screen, chip top). |
 | `dark` | `#4A4C51` | Neutral fill: the dark block arrow and the "X" (failed/no) tag. |
 | `ink` | `#ECEBE6` | All outlines and all text. A warm off-white; never pure `#FFF`. Also used for marks on dark screens ("5G", signal bars, chip text). |
-| `lime` | `#D3F654` | **The only accent.** Shaded cube faces use `limeL #B9DC3A` and `limeR #9DBF2B`. |
-| `on` (on-lime) | `#0E0F11` | Anything drawn *on* lime: check marks, the plus, lime outlines, the progress-fill edge and the active caption word's text. |
+| `lime` | `#D3F654` | **The brand accent.** Shaded cube faces use `limeL #B9DC3A` and `limeR #9DBF2B`. |
+| `on` (on-lime) | `#0E0F11` | Anything drawn *on* lime: check marks, the plus, lime outlines, the progress-fill edge and the caption keyword box's handle edges. |
+
+**Data palette** (`PAL` in `kit/scripts/lib/light.cjs`, the Prism reel; the user asked for it, 2026-11-20): colourful fills for **visual components**, used in this order so neighbours always differ:
+
+| # | Hex | | # | Hex |
+|---|---|---|---|---|
+| 0 violet | `#8b7cf6` | | 4 amber | `#f2b632` |
+| 1 blue | `#5b8def` | | 5 pink | `#f0609e` |
+| 2 cyan | `#22c3e6` | | 6 purple | `#a37cf0` |
+| 3 teal | `#2ec4a6` | | 7 green | `#3ccf91` |
 
 Rules:
-- **60 / 30 / 10 split:** page (60%), greys and off-white line art (30%), lime (at most 10%, usually under 5%).
-- Lime shapes are outlined in `on` (dark), never in ink, so they read as solid accents. This covers lime tubes, cubes, gauge cells, block arrows and tags. Marks on lime are always `on`.
-- Never put lime text on the page. Lime is a fill, never a text colour.
+- **60 / 30 / 10 split:** page (60%), greys and off-white line art (30%), colour (at most 10%, usually under 5%): lime plus any data-palette fills together.
+- **Lime vs the data palette.** Lime is the reel's own voice: check tags, the plus tag, plates' lime edges, block arrows, the caption keyword box, the CTA underline and the implode seed stay lime. **Visual components may be colourful instead of lime-only:** connection lanes, threads, a file map's segments, chart series, progress fills, parallel tubes and pulses, per-item highlights in a drawn UI. Use the palette when several parallel things must be told apart (32 threads, 8 lanes, a chart's series); a single flow can stay lime. Take the colours in `PAL` order (or `PAL[(i * 3) % 8]` to spread neighbours), never a random hex.
+- Lime shapes are outlined in `on` (dark), never in ink, so they read as solid accents. This covers lime tubes, cubes, gauge cells, block arrows and tags. Marks on lime are always `on`. Data-palette fills on the dark page get the same `on` edge; inside a light drawn UI they need none.
+- Never put lime or data-palette text on the page. Colour is a fill, never a text colour (a drawn UI's own coloured labels, links and badges are the exception, as the product shows them).
 - Light falls from the top: top faces are the lightest (`g100`), left faces one step darker (`g300`), right faces darkest (`g500`).
-- Use only one accent colour. Status is shown with lime versus grey: a lime check tag means good, a `dark` X tag means no or failed. Never red or green.
+- Status in the reel's own frame is lime versus grey: a lime check tag means good, a `dark` X tag means no or failed. Never red or green tags. (Inside a drawn UI, status follows the product: its green "Completed", orange "Paused".)
 - Small-text contrast: ink on paper is about 16:1, and every text check must pass WCAG AA.
-- The tokens live in one place, `kit/assets/js/iso.js` (`T`). Generated CSS and SVG read from `T`, so never hard-code a hex value in a scene.
+- The tokens live in one place, `kit/assets/js/iso.js` (`T`), plus `PAL` and the light UI tokens `C` in `kit/scripts/lib/light.cjs`. Generated CSS and SVG read from them, so never hard-code a random hex value in a scene (a product's own colours, read off its site, are passed to `light.cjs` once).
 
 ---
 
@@ -66,9 +76,9 @@ Rules:
 | Data readout ("9.6 MB/s", "10 Mbps") | 30–56px | 600 | As written, tabular numbers | Inside windows and above bars. |
 | CTA line ("Follow for more useful tools") | 56px | 600 | Sentence case, `-0.01em` | The CTA frame only. |
 | URL plate | 34px | 500 | As written, `0.01em` | The CTA frame only. |
-| Captions | 54px | 600 | Sentence case, `-0.01em` | Section 8. |
+| Captions | 72px | 700 newest word, 450 earlier words | Sentence case, `-0.015em` | Section 8 (white, not ink: the caption system's own colours). |
 
-Text is always ink, on the page or on a dark plate. Labels never sit on top of objects.
+Text is always ink, on the page or on a dark plate (the captions are the one exception: white and muted grey, section 8). Labels never sit on top of objects.
 Inside a drawn app interface (5.9) the type follows `kit/InterfaceDesignGuideline.md` instead: Inter 400/510/590 with `cv01`/`ss03`/`zero`, white headings, grey body text, and a mono face for code, commands, file names and IDs. The table above covers everything outside those windows.
 
 ---
@@ -81,8 +91,8 @@ Inside a drawn app interface (5.9) the type follows `kit/InterfaceDesignGuidelin
 | **Grid field** | x 58 → 1022, y 170 → 1305 (`.lift` coords = screen coords: the stage scale is 1) | All illustration, labels and screenshots. |
 | Chrome band | y 1320 → 1360 | The scene bars (frame chrome, below). Nothing else. |
 | (full bleed) | x 0 → 1080, y 0 → 1920 | Only a full-bleed screenshot scene (6, "full-bleed README scroll"), placed with `L.fullBleed()`. |
-| Caption band | y 1420 → 1540 | The caption plate, centred. |
-| Bottom safe area | y 1540 → 1920 | Empty. The Instagram UI sits here. |
+| Caption band | y 1392 → 1560 | The karaoke captions (section 8), centred, one or two lines. |
+| Bottom safe area | y 1560 → 1920 | Empty. The Instagram UI sits here. |
 
 - **Stage scale (SmoovPlay reel):** `L.STAGE_K` = 1, so the art sits 58 px from both side edges on screen. The Replica reel had drawn every stage 1.07 larger (art to x 24 → 1056); the user found the elements ran too close to the edges and asked for wider side margins. Scenes are laid out in the field above (58 → 1022, 170 → 1305), and `build-scenes` checks boxes there. Every scene shares the scale, so match cuts line up. Cameras don't push in: the default camera is a 6px rise (`camEnd { s: 1, y: -6 }`), and a full-width window must never get a camera scale above 1 (it would leave the frame).
 - **Grid:** 11 vertical rules at x = 24 + 103.2·i (i = 0…10) from y 170 to 1310 (raised from 270 in the SmoovPlay reel, so every frame has more room at the top; the rules still span x 24 → 1056, wider than the art), plus a horizontal rule at y 800, all `grid` 1.5px, with no bottom hairline (so no frame closes round the art). The grid is a persistent background composition: it never moves, fades or changes between scenes.
@@ -124,9 +134,9 @@ Top = `g100` (or `hi` for small parts), left = `g300`, right = `g500`. Recesses 
 - **Hardware:** router (box, two antennae, three LEDs with one lime), phone (slab, dark screen with "5G" and signal bars), laptop (open lid, key grid, dark screen with a lime glyph), adapter or chip board (slab, port row, traces, "MP"-style chip), Ethernet box (two ports, lime LED), workspace (closed container, lid seam, folder mark, lime LED), stopwatch (flat dial, lime pie sweep).
 - **Data:** packet cube (lime, 22px, or 18px when there are many lanes), cable tube (double line: ink outline, `paper` core, w 10, or 8 when there are many lanes), lime flow tube (same, with a lime core and dark edge), gauge (10 cells, lime = available), progress bar (`hi` track, lime fill wiping left to right).
 - **Arrows:** chunky lime block arrow for the main "this becomes that" step; `dark` block arrow for a neutral flow.
-- **Drawn app window:** a real app interface with real contents, built with `kit/scripts/lib/ui.cjs` in the interface guideline (section 5.9). Grey placeholder blocks (`appWin` + `ph`, `agentWin`'s rows) are retired: the user rejected placeholder UI ("make real app UI"). Keep `appWin`/`appWinC`/`agentWin` only for old examples.
+- **Drawn app window:** a close, simplified replica of the product's real interface **in its light theme**, with real contents, built with `kit/scripts/lib/light.cjs` (section 5.9). Grey placeholder blocks (`appWin` + `ph`, `agentWin`'s rows) are retired: the user rejected placeholder UI ("make real app UI"). Keep `appWin`/`appWinC`/`agentWin` only for old examples.
 - **Icon tile:** a 68px flat square (`hi` fill, ink outline) with a simple line icon, used in checklist rows.
-- **Cursor:** a flat arrow pointer in ink with a dark edge.
+- **Cursor:** a flat arrow pointer in ink with a dark edge. In a drawn UI it does every click and drag (`light.cjs` `cursorSvg` + `clicks` + `press`; section 5.9).
 - **Media card** (`mediaCard(id, ox, oy, kind)`): a thin iso slab standing on its edge with a dark screen showing the medium: `video` (play mark + lime subtitle bar), `voice` (waveform bars, centre ones lime), `image` (mountains + lime sun). Use it for content types (videos, voiceovers, images) rather than devices.
 - **Version layer** (`layer(id, ox, oy, z, "V1")`): a thin iso sheet with its name on the top face. Stack several at rising z for a version history or a layered build; wrap each in its own group so the stack can explode (section 7).
 - **Settings slider** (`slider` + `sliderAnim`): flat track, lime fill and a square knob inside a window; the knob glides and the fill grows with it. Use it for "adjust the settings", tuning, or a manual change.
@@ -197,10 +207,26 @@ For the one object a beat is *about* (the product's engine, the thing that route
 
 ---
 
-### 5.9 Drawn app UI (Replica reel; `kit/scripts/lib/ui.cjs`, `kit/InterfaceDesignGuideline.md`)
-Every app window the reel draws (Claude Code, the app a tool builds or clones, a dashboard, a test runner, a landing page) is the **real interface with real contents** taken from the README: real commands, real file names, real numbers, a real calendar, real buttons. Never grey placeholder bars or empty boxes. The style is the user's interface guideline `kit/InterfaceDesignGuideline.md` (a Linear-style system), applied to app interfaces only; the reel's own frame (grid, captions, plates, kinetic labels, tubes, screenshots, CTA) keeps the identity above.
+### 5.9 Drawn app UI (light replica: freehire + Prism reels, `kit/scripts/lib/light.cjs`; the Replica reel's dark pieces in `kit/scripts/lib/ui.cjs`)
+Every app window the reel draws (the product's own app, a downloader, a dialog, a dashboard, a job board, the app a tool builds or clones) is the **real interface with real contents** taken from the README, the docs or the product's site: real file names, real numbers, real buttons, real settings. Never grey placeholder bars or empty boxes. The reel's own frame (grid, captions, plates, kinetic labels, tubes, screenshots, CTA) keeps the identity above.
+
+**The default, every reel (the user's rule, 2026-11-20):** whenever the reel makes custom UI,
+- **Make it a real replica, simplified.** Look at the product's real UI first (its site's product shots, the README screenshots, a capture) and redraw that interface: its layout, its title row, its rows and columns, its badges, its primary button, its colours and its wording. Keep only what the line needs; it is a close replica, **not as detailed as the real one** (fewer rows, fewer toolbar icons, no tiny chrome), so it reads on a phone.
+- **Draw it in light mode,** even when the reel's page is dark and even if the product's default theme is dark: the product's light theme if it has one (read its colours off its light screenshots), else neutral white cards. Build it with `light.cjs`: `const F = require("../lib/light.cjs")(L, { acc: "<the product's primary colour>", ... }), C = F.C;`.
+- **Use the cursor for every click and drag** in it: `F.cursorSvg(id)` in `.lift`, `F.clicks(id, from, pts, out)` (points `[x, y, at]`, or `[x, y, at, "drag", x2, dur]` for a handle or slider), and `F.press(sel, at)` on the clicked element. The click lands on the word that names it; the thing clicked then changes state (a toggle flips, a selection slides, a button's text rolls, a paused download resumes). The cursor glides in from the bottom right and fades out before the cut.
+- Real screenshots (5.7) stay real; this applies to what the reel draws itself.
+
+- **Surfaces (light):** white `#ffffff` cards, 14px radius, a 1.5px hairline (`hair()`, inset, no outer shadow), a 56px title row with the window's icon (or the product's logo) and title on the left and a close cross on the right, a 1.5px rule under it. Soft fills `#f5f6f9` for nested cards and tracks, near-black `#15171d` headings, `#3d414b` body, `#686d7b` muted text. Radii: cards 12–14, buttons and inputs 8–10, badges 6–7, pills 9999.
+- **Colour (light):** the product's own accent (`C.acc`) on the one primary button per view, the selection, progress and the click ripple; status as the product shows it (green "Resumable" / "Completed", orange "Paused"). Parallel lanes, threads and segments take the data palette `F.PAL` (section 2).
+- **Pieces** (API.md "Light replica UI"): `win`, `mframe`, `bar` (+ `sxInit`), `badge`, `chip`, `tag` + `tagRow`, `tile`, `btn`, `toggle`, `okDot`, `swapTxt`, `ico` + `I`, `cursorSvg` + `clicks` + `press`, `PAL`.
+- **Colour-coded tags** (`tag` / `tagRow`; the /explainer-reel token chip, first used in the 37testprism reel at 0:10): a 40px chip with a 2px outline in its colour, that colour tinted 13% as the fill, and ink text in the mono face at 590. Give each item its own colour (sites: youtube `red`, vimeo `cyan`, twitch `violet`, soundcloud `orange`; colours from `TAGC`), plain values `grey`, and the selected one a stronger tint (`{ tint: 30 }`, e.g. `8K HDR` in `indigo` after `1080p` and `4K`). Use them for sites, sources, formats, qualities, file types and model names: a row of them reads as "many supported" at a glance. Motion: `pop` each tag on the word that names it, or one by one 0.12–0.3 s apart after a count-up ("1,800+ sites"); the selected value pops last, on its word ("8K"). A small grey label (`Supported sites`, `Quality`) can sit to their left or above them.
+- **Cuts:** hand off between these windows with `F.mframe` (white + hairline); across a cut to a dark page or a dark screenshot, give both sides' frames the dark page's colour (`F.mframe(id, "#08080a", "#2a2b31")`) so no white flash shows at the cut.
+- **Gotchas:** a fill whose scale animates starts with `--sx:` (not `transform: scaleX()` in its CSS, which trips `gsap_css_transform_conflict`), and the scene's anim starts with `F.sxInit(p)`. A count-up in a readout (percent, connections, a site count) tweens a proxy and writes the value in `onUpdate`; right-align the digits so the units beside them never move. Leave 0.2 s between one drag's release and the next press (`overlapping_gsap_tweens`).
+- Worked examples (finished reels in `videosDir`, read-only: copy from them, never edit them): Prism (`37prism/scripts/scenes/`, its kit `scripts/lib/pr.cjs`: the downloader race in 01, the video dialog with an 8K click in 02, 32 threads into a file map in 04, a resume click in 05, a drag-to-trim range in 06) and freehire (`36freehire/`, kit `scripts/lib/fh.cjs`: a job board, toggles, alerts).
+
+**The Replica reel's dark pieces** (`ui.cjs`, the interface guideline `kit/InterfaceDesignGuideline.md`) are kept for their mechanics (grow open, rebuild, compare slider, scan line, tab slide) and for a UI that only exists in a dark theme:
 - **Surfaces:** windows are obsidian `#161718` cards with a 12px radius and a 1.5px `smoke` hairline (inset shadow, no outer shadow), a 48px title row (three dots, centred grey title); nested cards are carbon with a graphite hairline. Radii: cards 12, buttons and inputs 8, badges 6, pills 9999.
-- **Type:** the guideline's web sizes × 1.5 (body 21–24px, labels 19–20, headings 30–36, readouts 56–64), Inter 400/510/590 with `cv01`/`ss03`/`zero` (in a style attribute use single quotes: `'cv01' on`; double quotes end the attribute and silently drop every style after them), white headings, mist body, fog muted text (never `ash` for text: it fails contrast). Code, commands, file names, schema fields and IDs in the mono face. Spaces inside typed text need `white-space: pre`.
+- **Type (both kits):** the guideline's web sizes × 1.5 (body 21–24px, labels 19–20, headings 30–36, readouts 56–64), Inter 400/510/590 with `cv01`/`ss03`/`zero` (in a style attribute use single quotes: `'cv01' on`; double quotes end the attribute and silently drop every style after them), white headings, mist body, fog muted text (never `ash` for text: it fails contrast). Code, commands, file names, schema fields and IDs in the mono face. Spaces inside typed text need `white-space: pre`.
 - **Colour:** acid lime `#e4f222` only for the one primary action per view (Confirm, Get started) and active indicators (the tab underline, a selected row's bar); status as the guideline's badges and icons (green done/passed/connected, coral fail/urgent/out of scope, iris and lavender tags and selections). The reel's lime stays on its own elements (tags, tubes, captions).
 - **Pieces** (API.md "Drawn app UI"): `win`, `card`, `input`, `btn`, `pill`, `badge`, `status`, `toggle`, `kbd`, `chev`, `ccWelcome`/`ccInput`/`ccLine` (Claude Code), `booking` (a booking app with real states, an example of building a product's UI), `compareFrame`, `scanLine`, `wireSvg`, `chrome` + `grow`, `mframeL`.
 - **Motion:** a window's frame can grow open (`chrome` + `grow`: an svg rounded rect whose attributes tween, under a bare `win` layer whose `clip-path: inset(... round 12px)` and `y` follow it); never tween `top`/`height`/`left`/`width` (the check fails them as non-transform motion). Cross-cut handoffs between drawn windows use `mframeL` (the lib's morph frame in obsidian + smoke). A UI can **rebuild** part by part (`wireSvg` + `rebuild`: each part's rounded iris wireframe trims on, then its contents wipe in), and panes push inside one window under a tab strip whose lime underline slides on each word.
@@ -350,20 +376,43 @@ The CTA line comes from `/repo-script` and is always `Comment "{KEYWORD}" and I'
   - **Out side** (`implode(p, at, pt, lift, cam)` + `over: seed(p)`): the scene's `.lift` (`#p-lift`) scales to 0.015 about the screen point `pt` (converted to lift coordinates through the scene's settled camera) in 0.36s `E.in`, then hides; the seed (a `spark`, lime with a dark edge) pops in at `pt` as the frame vanishes. Start it about 0.42s before the cut, after everything that must be seen has been seen; nothing needs clearing first, because the implode is the clear. The scene returns `fade: false`.
   - **In side** (`seedIn(p, pt)` + `over: seed(p)`): the seed is at `pt` on frame 0 and pings once. The scene's first lines grow out of it, drawn by sparks (`spark` + `sdraw(head, sel, d, at, dur)`: the trim and a spark head along the same path, same ease, so the dot rides the line's front, then pings where it lands). Put `pt` on the first object's outline (e.g. the front-bottom corner of a silhouette) and keep it in the plan, so both sides read one number.
   - Use it once or twice a reel, for a real turn (but, the catch, however). It replaces the match cut for that cut; don't carry objects across it.
+- **Explainer transitions (from /explainer-reel's XR helpers, added at the user's request 2026-11-20; timeline helpers in every scene's `anim`, API.md):** a second set on top of the v4/v5 layer. Every one blurs while it moves and is sharp at rest (the blur is motion, never a look), eases with the `E` set, and is seek-safe.
+  - **Component transitions** (inside a scene, on the word):
+    - `enter(sel, at, { y 60, s 0.95, d 0.5, blur 12, stagger })`: the default arrival for a drawn window, a card, a readout or a tag row: fade + scale 0.95 → 1 + rise + blur 12 → 0, `E.out`. Lists stagger 0.06–0.08.
+    - `exit(sel, at, { s 0.95, d 0.2, blur 12 })`: fade + scale down + blur, `E.in`, about 40% of an entrance; overlap it with the next entrance instead of leaving an empty beat.
+    - `rows(sel, at)`: list rows and small parts, a 16px rise with a light blur, 0.07 stagger.
+    - `blurIn(sel, at)`: a text or label blurs in where it stands (no move), 0.067 stagger.
+    - `bpop(sel, at, { from 0.6 })`: chips, tags, badges, checks pop with a blur. The explainer's `back.out` spring is not taken: the reel bans overshoot, so it settles with `E.out`.
+    - `swap(oldSel, newSel, at)`: one value replaces another on the same spot with a blur (a status, a button label, a readout), instead of a hard `tl.set` swap.
+    - `count(sel, from, to, a, b, { dec, prefix, suffix })`: a number rolls up with separators (1,800+, 32 / 32, 100%). Right-align the digits so the units beside them never move.
+    - Persistence stays the first choice (the explainer's #1 rule, and ours): an object that exists in the story stays and transforms (match cuts, carries, in-scene morphs) rather than leaving and coming back.
+  - **Frame transitions** (between scenes; pick by what the cut means):
+    | Cut | When | How |
+    |---|---|---|
+    | **Match cut / persist** (default, most cuts) | the next scene continues the same thing | the v4 handoff (`_plan.cjs`, morph frames, carries), as above |
+    | **World flip: whip + flash** | the picture changes world: the dark field ↔ a light full-bleed page, "what it does" ↔ "how it works inside" | out: `whipOut(p, D - 0.2)` (the scene's `.lift` whips up: y −300, scaleY 1.6, blur 18, 0.18 s `E.in`) and return `fade: false`; in: put `L.flashLayer(p)` in `over`, then `flash(p, 0)` (one frame of mid-grey `#8a8a8a`) and `whipIn(p, 0.02)` (lands from y 70, scaleY 1.3, blur 12, 0.5 s `E.out`). A carried object can whip by itself with `o.sel`. |
+    | **Zoom into an object** | going inside a thing (the downloader → its connections, a chip → its cores) | out: `zoomInto(p, D - 0.42, [cx, cy])` (`.lift` scales ×3.2 about the object's centre in `.lift` px, blurs and fades, 0.4 s `E.in`); in: `zoomFrom(p, 0)` (grows from 0.86 with a blur, 0.5 s `E.out`) |
+    | **Focus pull** | two unrelated pictures in the same world (a drawn scene into a screenshot, a 2D beat into 3D) | out: `focusOut(p, D - 0.36)` (scale 1.06, blur 14, fade, 0.35 s `E.in`); in: `focusIn(p, 0)` (from 0.94 and blur 14, 0.45 s `E.out`) |
+    | **Implode to a seed** | a turn in the argument | v5, above |
+    | **Hard cut** | rare: only on a beat word, together with a world flip | |
+  - Keep world flips to every 15–30 s at most, and never two kinds of frame transition on one cut. A cut that doesn't match-cut returns `fade: false` on its out side and **drops that cut's morph frame from `over`** (an `mframe` left in `over` without `mfSet` draws as a white square at the top-left).
 - **First frame (hook scene, 6.0):** the hook's main object and its number are on screen by 0.5s. Entrance moves on them start at 0 and finish by 0.5s (a 0.35–0.45s `E.out` slide or assemble), or the object is simply there at frame 0 with only its secondary parts animating in. "Show it on its word" (below) doesn't hold the hook object back: the hook is the first word. `verify.mjs` checks this.
 - **Sync:** every visual event lands on its word in `transcript.json`. Objects appear just before or on the word that names them, and tags pop on the word that confirms them.
-- **Banned (locked, these break the calm style):** `back.out`, elastic, bounce, overshoot, rotation entrances, shakes, whip pans, glitches, spins and infinite loops.
+- **Banned (locked, these break the calm style):** `back.out` (except the caption keyword box's pop, section 8), elastic, bounce, overshoot, rotation entrances, shakes, whip pans (the world-flip whip above, `whipOut` / `whipIn` with its flash, is the one sanctioned whip), glitches, spins and infinite loops.
 - **Seek-safe GSAP only:** use one paused timeline per scene and `fromTo` tweens. Hide initial states with `gsap.set` outside the timeline. A later tween on the same property needs `immediateRender: false`; without it, the later `fromTo` writes its start value at build time and hides the element before its turn. No `Math.random` and no clocks.
 
 ---
 
 ## 8. Captions
 
-- **Plate:** Inter 600 54px, ink text, on an `hi` plate with a 3px ink outline, radius 3px, padding 12/20/14px. No shadow.
-- **Active word:** a lime block behind the word, with the word switching to `on` (dark) while it's spoken.
-- **Position:** centred in y 1420–1540.
-- **Grouping:** at most 4 words and 24 characters per group. Break at `, . ? !` or at a pause longer than 0.35s, then split each phrase into the fewest groups that fit, balanced by width. A group stays up until the next group starts, or 0.6s after its last word.
-- **Entrance:** rise 10px over 0.14s with a bottom-up clip wipe (v3 used an opacity fade; the wipe looks the same and never fails contrast mid-fade). The exit is instant, so the next group replaces it.
+Karaoke captions: the /explainer-reel caption system with its selection box in the brand lime. The user preferred them to the v3 plate captions and made them the default after the BatteryHub reel (`videos/39batteryhub`, 2026-11-22). `scripts/captions.mjs` builds them; settings are in `config.json` → `captions`, and per-reel overrides go in `reel.json` → `captions`.
+- **No plate:** bold Inter words float on the page, centred, 72px, line height 1.14, `-0.015em` tracking. A group longer than 14 characters wraps to two balanced lines (the first line slightly shorter).
+- **Word by word:** each word appears on its spoken word with a blur-in (blur 12 → 0, opacity 0 → 1, y +8 → 0, 0.16s `expo.out`).
+- **Newest word bold:** the newest word is bold white (`#ffffff`, 700). When the next word arrives, earlier words drop to muted grey (`#6e6e6e`, weight 450), so the eye always lands on the newest word.
+- **Keyword selection box:** about one keyword per sentence (the product name, the hook's key noun, the claim's key word, the CTA keyword) gets a Figma-style selection box. It has a 3px lime (`#d3f654`) outline, a soft lime tint behind the word (`rgba(211, 246, 84, 0.2)`) and two round lime handles with dark edges at the top-left and bottom-right corners. The box pops in just after the keyword starts (scale 0.88 → 1, then the handles, `back.out`). This is the one sanctioned overshoot, taken as-is from /explainer-reel, because the user approved it. The keyword stays bold white. List the keywords in `reel.json` → `captions.keywords: [{ "word": "taskbar." }, { "word": "vendor app." }, …]`, spelled as `script/cues.md` shows them, with `nth` for a repeated word. `captions.mjs` fails on a keyword that isn't spoken, and warns when there are none.
+- **Position:** the group's top is at y 1392, inside the caption band below the art (two lines reach about y 1560). /explainer-reel puts its captions at the top of the frame; this reel keeps them below the art.
+- **Grouping:** at most 4 words and 24 characters per group. Break at `, . ? ! ; :` or at a pause longer than 0.3s, then split each phrase into the fewest groups that fit, balanced by width. A keyword span is never split. A group stays up until the next group starts, and blurs out in its last 0.08s.
+- **No emoji** (unlike /explainer-reel): the reel's identity bans them.
 
 ---
 
@@ -371,23 +420,24 @@ The CTA line comes from `/repo-script` and is always `Comment "{KEYWORD}" and I'
 
 **Do**
 - Use a near-black page, a faint grid and off-white 2.5px outlines.
-- Keep to one lime accent with dark edges, popped on key words.
+- Keep lime as the brand accent with dark edges, popped on key words; give parallel visual components (lanes, threads, segments, series) the data palette (2) when they must be told apart.
 - Use Inter only: small caps labels and plates, no big headings.
 - Use leader lines with orthogonal elbows and unboxed caps labels.
 - Leave generous empty space and keep a top-to-bottom flow.
-- Keep all content inside x 58–1022 and y 170–1305, with captions at y 1420–1540 (the frame chrome alone sits in y 1320–1360).
+- Keep all content inside x 58–1022 and y 170–1305, with captions at y 1392–1560 (the frame chrome alone sits in y 1320–1360).
 - Have the hook's main object and its number on screen by 0.5s (6.0), and show the twist as a drawn result or mechanism, not a screenshot.
 - Keep the meet scene to a 1.5–2.5s name reveal that hands into how it works, with no README or web page before about 12s.
 - Make every object appear on its own word, and hold still between moves (no scene-long camera crawl; the outlines must not shimmer in the Studio player; a full-bleed screenshot's slow scroll is the one exception).
-- Draw every app window as the real interface with real contents in `kit/InterfaceDesignGuideline.md` (5.9).
+- Draw every custom app window as a close, simplified replica of the product's real UI, in light mode, with real contents, and let the cursor do every click and drag in it (5.9, `light.cjs`).
 - Hold new objects, patterns and motion to the same bar: verify.mjs clean (0 errors, 0 warnings) and side by side with `references/golden/` they read as the same reel.
 
 **Don't**
-- Use gradients, shadows, glows, blur as a look (motion blur only on moving parts), 3D renders or photo textures.
+- Use gradients, shadows, glows, blur as a look (motion blur and the explainer transitions' blur only on moving parts, sharp at rest), 3D renders or photo textures.
 - Use rounded SaaS cards or pills in the reel's own frame (they belong only inside drawn app UI, 5.9), emoji, stickers or rotated stamps.
 - Draw placeholder UI: grey bars or empty boxes standing in for an app's contents.
 - Open the reel on an empty grid that draws itself in, or put a README, web page or dense screenshot in the hook, twist or meet scenes.
 - Use a header, hero word, a drawn title bar on a screenshot (any bar, dots or URL strip the reel adds; 5.7), or text on lime.
-- Use more than one accent colour, red/green status, or pure white lines.
+- Use random colours outside lime and the data palette, red/green tags in the reel's own frame, coloured text on the page, or pure white lines.
+- Draw a custom UI in dark mode (unless the product has no light theme at all), or show a UI change that no cursor click or drag causes.
 - Overlap objects, crowd a frame or leave objects floating unconnected.
 - Use bouncy easing, shakes, spins or anything that loops forever.
