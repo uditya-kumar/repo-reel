@@ -1,4 +1,4 @@
-# Step 4. Local Kokoro TTS for the approved script, exactly as v3 (af_heart, 1.14x, trims, 0.3 s gaps, loudnorm).
+# Step 4. Local Kokoro TTS for the given script, exactly as v3 (af_heart, 1.14x, trims, 0.3 s gaps, loudnorm).
 # Usage: python tts.py <projectDir>
 # Reads script/lines.json [{id,text}]. Writes assets/audio/narration-raw.wav, narration.wav (48 kHz mono, -16 LUFS)
 # and narration.json {total, lines:[{id,text,start,duration}]}.
@@ -73,6 +73,6 @@ subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-af", V["loudnorm"], 
 json.dump({"total": round(t, 3), "lines": meta}, open(os.path.join(OUT, "narration.json"), "w", encoding="utf-8"), indent=2)
 
 print(f"{NL}voice length {t:.2f}s (target {V['minSeconds']}-{V['maxSeconds']}s incl. CTA)")
-if t > V["maxSeconds"]: fail(f"voice is {t:.2f}s, over {V['maxSeconds']}s. Shorten the script and get it re-approved.")
+if t > V["maxSeconds"]: fail(f"voice is {t:.2f}s, over {V['maxSeconds']}s. Ask the user for a shorter script (from /repo-script).")
 if t < V["minSeconds"]: print(f"⚠ voice is under {V['minSeconds']}s; fine if the script was approved that way, but v3 sat at ~46.8s")
 print("✓ narration.wav written")

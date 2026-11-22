@@ -13,7 +13,7 @@ import { CFG, HERE, projectDir, need, rd, wr, run, duration, ok, warn, fail, r3 
 const dir = projectDir(process.argv[2]);
 const src = process.argv[3] && path.resolve(process.argv[3]);
 if (!src || !fs.existsSync(src)) fail(`voice file not found: ${process.argv[3] || "(none given)"}\n  usage: node audio.mjs <projectDir> --voice <file.wav>`);
-const lines = rd(need(path.join(dir, "script/lines.json"), "write the approved lines first (WORKFLOW step 2)"));
+const lines = rd(need(path.join(dir, "script/lines.json"), "write script/lines.json from the given script first (WORKFLOW step 2)"));
 const A = path.join(dir, "assets/audio");
 fs.mkdirSync(A, { recursive: true });
 const V = CFG.voice;

@@ -55,7 +55,7 @@ export function lufs(file) {
   return m ? parseFloat(m[1]) : NaN;
 }
 
-// words of the approved script, with their line id (hyphenated compounds stay one word)
+// words of the given script, with their line id (hyphenated compounds stay one word)
 export function scriptWords(lines) {
   const out = [];
   lines.forEach((l, li) => l.text.trim().split(/\s+/).forEach((w) => out.push({ text: w, line: l.id, li })));

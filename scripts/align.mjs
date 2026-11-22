@@ -1,4 +1,4 @@
-// Step 5b. Put Parakeet timings on the approved script's own words (script spelling + punctuation wins).
+// Step 5b. Put Parakeet timings on the given script's own words (script spelling + punctuation wins).
 // Usage: node align.mjs <projectDir>
 // Character-level edit-distance alignment of script letters against ASR letters, so ASR splits/merges
 // ("open source" vs "open-source", "checks." swallowing 3 words, "10" vs "ten") resolve without manual patches.

@@ -29,7 +29,7 @@ const volume = Math.round(M.refVolume * 10 ** ((M.refLufs - bedLufs) / 20) * 1e6
 const maxSplit = bedLen - M.splitMargin;
 const total = r2(voice + tail);
 const maxReel = CFG.timing.maxReelSeconds ?? 90;
-if (total > maxReel) fail(`reel would be ${total}s, over the ${maxReel}s limit. Shorten the script and get it re-approved.`);
+if (total > maxReel) fail(`reel would be ${total}s, over the ${maxReel}s limit. Ask the user for a shorter script (from /repo-script).`);
 const snap = (t) => r2(Math.round(t / round) * round);
 
 const starts = lines.map((l, li) => {
