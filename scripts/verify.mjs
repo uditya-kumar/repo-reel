@@ -32,6 +32,24 @@ const opt = (k) => { const i = argv.indexOf(k); return i > 0 ? argv[i + 1] : nul
 console.log("── build scenes");
 run("node", [path.join(dir, "scripts/build-scenes.cjs")], { cwd: dir });
 
+// ---- direction coverage (WORKFLOW 7.1b): every hit in direction.md's hit list is built (a "// H07" tag in a scene)
+// or logged in direction-deviations.md. Skipped when the project has no direction brief.
+{
+  const brief = ["direction.md", "script/direction.md", "storyboard/direction.md"].map((p) => path.join(dir, p)).find((p) => fs.existsSync(p));
+  const hits = path.join(SKILL, "../reel-direction/scripts/hits.mjs");
+  if (brief && fs.existsSync(hits)) {
+    console.log("\n── direction coverage");
+    const r = spawnSync("node", [hits, dir, "--coverage"], { encoding: "utf8" });
+    const out = ((r.stdout || "") + (r.stderr || "")).trim().split("\n");
+    if (out.some((l) => /no ```hits block/.test(l))) console.log("  ⚠ the brief has no hit list (written before reel-direction added it): coverage not checked");
+    else {
+      console.log(out.filter((l) => /^(coverage|energy|budget)|✗|⚠/.test(l)).map((l) => "  " + l.trim()).join("\n"));
+      if (r.status !== 0) fail("direction coverage failed: tag each hit's tween with its id (// H07) or log it in direction-deviations.md (WORKFLOW 7.1b)");
+      ok("direction covered");
+    }
+  } else if (brief) console.log("\n── direction coverage skipped (reel-direction skill not installed)");
+}
+
 // ---- check (JSON), compact report ----
 const sceneOf = (f) => {
   const file = String(f.sourceFile || f.file || "");

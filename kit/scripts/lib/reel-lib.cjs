@@ -670,6 +670,46 @@ const HELPERS = `
       };
       // a crafted object's parts, bottom-up (pass its parts list: assemble(q("#a-p0, #a-p1"), at))
       const assemble = (s, at, o = {}) => dropIn(s, at, { stagger: 0.07, ...o });
+      // a MASS object lands under the reel's gravity (DESIGN.md 7 "Mass objects"; reel-direction physics.md): it falls
+      // dy px on power1.in (time from G = 6000 px/s2), stretches into the fall, squashes by its class on contact,
+      // rebounds height x e (light 2 hops, medium and heavy 1, none under 3 px) and settles. Never for interface or type
+      // (they don't overshoot). Returns the contact time: put dust, glints and kick() on it. Starts hidden at its drop
+      // position (set at build). Don't also pop() / bpop() the same element (their scale origin is 50% 50%).
+      // o = { mass: "light" | "medium" | "heavy" (medium), dy (120), dx (0; a throw from dx px aside: constant x speed,
+      // so the path is a parabola), e, sq (squash), rigid (caps squash at 2%: metal, glass), fade (0.05), origin ("50% 100%") }
+      const land = (s, at, o = {}) => {
+        const M = { light: [0.28, 0.07, 0.33, 2], medium: [0.15, 0.04, 0.45, 1], heavy: [0.06, 0.025, 0.6, 1] }[o.mass || "medium"];
+        const G = 6000, fr = 1 / 30, dy = o.dy == null ? 120 : o.dy, dx = o.dx || 0, e = o.e == null ? M[0] : o.e;
+        const sq = Math.min(o.sq == null ? M[1] : o.sq, o.rigid ? 0.02 : 1), tf = Math.sqrt(2 * dy / G);
+        gsap.set(s, { y: -dy, x: -dx, opacity: 0, scaleX: 1, scaleY: 1, transformOrigin: o.origin || "50% 100%" });
+        tl.to(s, { opacity: 1, duration: o.fade == null ? 0.05 : o.fade, ease: "none" }, at);
+        tl.to(s, { y: 0, duration: tf, ease: "power1.in" }, at);
+        if (dx) tl.to(s, { x: 0, duration: tf, ease: "none" }, at);
+        tl.to(s, { scaleY: 1 + sq * 0.5, scaleX: 1 - sq * 0.25, duration: tf, ease: "power2.in" }, at);
+        const hit = at + tf;
+        let t = hit, h = dy * e, k = sq, n = 0;
+        tl.to(s, { scaleY: 1 - k, scaleX: 1 + k, duration: fr, ease: "power1.out" }, t);
+        while (h >= 3 && n < M[3]) {
+          const tu = Math.sqrt(2 * h / G);
+          tl.to(s, { scaleY: 1 + k * 0.3, scaleX: 1 - k * 0.15, duration: tu, ease: E.out }, t + fr);
+          tl.to(s, { y: -h, duration: tu, ease: "power1.out" }, t + fr);
+          tl.to(s, { y: 0, duration: tu, ease: "power1.in" }, t + fr + tu);
+          t += fr + 2 * tu; k *= 0.5; h *= e; n++;
+          tl.to(s, { scaleY: 1 - k, scaleX: 1 + k, duration: fr, ease: "power1.out" }, t);
+        }
+        tl.to(s, { scaleY: 1 + k * 0.3, scaleX: 1 - k * 0.15, duration: M[2] * 0.35, ease: E.out }, t + fr);
+        tl.to(s, { scaleY: 1, scaleX: 1, duration: M[2] * 0.65, ease: E.outQ }, t + fr + M[2] * 0.35);
+        return hit;
+      };
+      // camera kick on a medium / heavy impact (DESIGN.md 7 "Mass objects"): the scene's camera dips px down over 2 f,
+      // comes back past rest by a third over 4 f and rests over 6 f. One per impact, never a shake, never for interface.
+      // Call it at land()'s contact time; px: medium 2, heavy 4-6. Uses yPercent, so it never fights the camera's own move.
+      const kick = (p, at, px = 4) => {
+        const c = "#" + p + "-cam", fr = 1 / 30, u = (v) => v / 19.2;
+        tl.to(c, { yPercent: u(px), duration: 2 * fr, ease: "power1.out" }, at);
+        tl.to(c, { yPercent: u(-px / 3), duration: 4 * fr, ease: E.inOut }, at + 2 * fr);
+        tl.to(c, { yPercent: 0, duration: 6 * fr, ease: E.outQ }, at + 6 * fr);
+      };
       // swapPlate()'s roll: the old name rises out of the mask as the new one rises in; the old tag (if any) pops out
       // and the new value's tag (swapPlate's kindTo, if any) pops in as the roll lands
       const swapName = (id, at, dur = 0.36) => {
@@ -741,6 +781,9 @@ const HELPERS = `
       // the inside emerges: the next scene grows out of the zoom from scale 0.86 and a blur, 0.5 s E.out (call at 0)
       const zoomFrom = (p, at = 0, o = {}) => tl.fromTo("#" + p + "-lift", { scale: o.s || 0.86, opacity: 0, filter: BL(o.blur || 10) },
         { scale: 1, opacity: 1, filter: BL(0), duration: o.d || 0.5, ease: E.out, transformOrigin: (o.pt ? o.pt[0] + "px " + o.pt[1] + "px" : "540px 805px") }, at);`;
+// HELPERS as it goes into every scene: the comment lines dropped (HyperFrames' lint warns above 300 lines a
+// composition, and every scene carries the helpers). api.mjs documents the helpers from HELPERS' comments.
+const HELPERS_RUN = HELPERS.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
 
 // lift: vertical offset that centres the scene's art in the grid field (y 170 -> 1305)
 const LIMES = [T.lime, T.limeL, T.limeR].map((c) => `fill="${c}"`);
@@ -774,7 +817,7 @@ function sceneRaw({ id, p, dur, lift, svg, html = "", anim, over = "", cam, fade
   <script src="assets/js/motion-blur.js"></script>
   <style>${CSS}  </style>
   <div id="root" data-composition-id="${id}" data-start="0" data-duration="${dur}" data-width="1080" data-height="1920">
-    <div id="${p}-stage" class="clip stage" data-layout-allow-overflow data-start="0" data-duration="${dur}" data-track-index="1" style="transform:scale(${STAGE_K});transform-origin:540px 805px">
+    <div id="${p}-stage" class="clip stage" data-layout-allow-overflow ${/<video/.test(html) ? "" : `data-start="0" data-duration="${dur}" data-track-index="1" `}style="transform:scale(${STAGE_K});transform-origin:540px 805px">
       <div id="${p}-cam" class="cam">
         <div id="${p}-lift" class="lift" style="top:${lift}px">
         <svg id="${p}-art" class="art" viewBox="0 0 1080 1920">${svg}</svg>
@@ -787,7 +830,7 @@ function sceneRaw({ id, p, dur, lift, svg, html = "", anim, over = "", cam, fade
   <script>
     (function () {
       const D = ${dur};
-      const tl = gsap.timeline({ paused: true });${HELPERS}
+      const tl = gsap.timeline({ paused: true });${HELPERS_RUN}
 ${anim}
 ${camAnim}${fade ? `
       // quick clear at the end (grid stays)
@@ -1442,26 +1485,35 @@ function phoneFrame(id, x, y, w, h, inner = "", o = {}) {
 // the controller's white tones (AnyPS5: the user asked for the white DualSense look): face, band, dark edges
 const PAD_WH = { face: "#D9D8D3", band: "#F2F1EC", line: T.on };
 const padHull = (A, x0, y0, z0, x1, y1, z1) => hullOf([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]].map((q) => A.at(q).map(r1)));
-// front monitor (SmoovPlay reel): a flat, front-facing PC monitor for a beat that puts a picture on "your screen". A
-// bezel (g500, 2.5px ink, 8px radius) round a 16:9 g900 screen, a thicker chin with a power lamp (lime, opacity 0), and
-// a short stand: a neck and a flat foot (the user asked for a short stand). (x, y) = the bezel's top-left, w = its
-// width; the screen is (w - 2 * bezel) wide. Returns { svg, parts: [#id-p0 (neck + foot), #id-p1 (bezel, screen,
-// lamp)], scr: the screen rect [x, y, w, h] (put a video or shot there), box: [x, y, w, h] with the stand, h }.
-// Motion used with it: assemble(q(parts), at) on its word; a picture flies into scr (x, y, scale from a smaller rect)
-// and the lamp lights as it lands (tl.to("#id-lmp", { opacity: 1 })).
-// ids: #id (g), parts #id-p0 #id-p1, screen #id-scr, power lamp #id-lmp · starts: visible
-function monitorFront(id, x, y, w, o = {}) {
-  const bz = o.bezel || 18, ch = o.chin || 34, nw = o.neckW || 90, nh = o.neckH || 26, fw = o.footW || Math.round(w / 3), fh = o.footH || 20;
-  const sw = w - 2 * bz, sh = Math.round((sw * 9) / 16), h = bz + sh + ch, cx = x + w / 2, ly = y + bz + sh + ch / 2;
-  const svg = `<g id="${id}">` +
-    `<g id="${id}-p0"><rect x="${r1(cx - fw / 2)}" y="${y + h + nh}" width="${fw}" height="${fh}" fill="${T.g300}" stroke="${T.ink}" stroke-width="2.5"/>` +
-    `<rect x="${r1(cx - nw / 2)}" y="${y + h}" width="${nw}" height="${nh}" fill="${T.g500}" stroke="${T.ink}" stroke-width="2.5"/></g>` +
-    `<g id="${id}-p1"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${T.g500}" stroke="${T.ink}" stroke-width="2.5"/>` +
-    `<rect id="${id}-scr" x="${x + bz}" y="${y + bz}" width="${sw}" height="${sh}" fill="${T.g900}" stroke="${T.ink}" stroke-width="2"/>` +
-    `<circle cx="${x + w - 40}" cy="${r1(ly)}" r="6" fill="${T.g900}" stroke="${T.ink}" stroke-width="1.5"/>` +
-    `<circle id="${id}-lmp" cx="${x + w - 40}" cy="${r1(ly)}" r="6" fill="${T.lime}" stroke="${T.on}" stroke-width="1.5" opacity="0"/></g></g>`;
-  return { svg, parts: [`#${id}-p0`, `#${id}-p1`], scr: [x + bz, y + bz, sw, sh], box: [x, y, w, h + nh + fh], h };
+const GLOW_PULSE = { head: 0.1, tail: 0.24, lap: 2.4 };
+const rrPath = (x, y, w, h, r) => `M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h - r} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z`;
+// glowing screen frame (LarpLess hook, Leonida reel; replaced the front monitor at the user's ask, 2026-11-23): the
+// frame for a beat that puts a real clip or shot on "your screen". A rounded g900 frame (radius 24) round a 16:9
+// screen, a lime border with a soft glow and a short pulse circling it (kept subtle: the one glow the reel allows).
+// (x, y) = the frame's top-left, w = its width (948 at x 66 fills the field); the screen is inset 10 px. Put the clip
+// in scr inside a div with border-radius 14 + overflow hidden. Returns { svg, scr: the screen rect [x, y, w, h], box:
+// the frame [x, y, w, h], h }. Motion: glowRun(id, t0, dur) in the anim runs the pulse; on a "doesn't work" beat dim it
+// (pulse strokes #id-p0/-p1/-p0g/-p1g and #id-bg to opacity 0, the border #id-b to 0.2).
+// ids: #id (g), border #id-b, glow #id-bg, pulse strokes #id-p0 (tail) #id-p1 (head) + their glows #id-p0g #id-p1g · starts: visible (pulse parked until glowRun)
+function glowFrame(id, x, y, w, o = {}) {
+  const rad = o.radius || 24, pad = o.pad || 10, sw = w - 2 * pad, sh = Math.round((sw * 9) / 16), h = sh + 2 * pad, d = rrPath(x, y, w, h, rad);
+  const fil = `<filter id="${id}-gl" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>`;
+  const ring = (sid, len, sw2, op, blur) => `<path id="${sid}" d="${d}" pathLength="1" fill="none" stroke="${T.lime}" stroke-width="${sw2}" stroke-linecap="round" stroke-dasharray="${len} ${r3(1 - len)}" stroke-dashoffset="0" opacity="${op}"${blur ? ` filter="url(#${id}-gl)"` : ""}/>`;
+  const svg = `<g id="${id}"><defs>${fil}</defs>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="${T.g900}"/>` +
+    `<path id="${id}-bg" d="${d}" fill="none" stroke="${T.lime}" stroke-width="4" opacity="0.1" filter="url(#${id}-gl)"/>` +
+    `<path id="${id}-b" d="${d}" fill="none" stroke="${T.lime}" stroke-width="2" opacity="0.55"/>` +
+    ring(`${id}-p0g`, GLOW_PULSE.tail, 7, 0.12, true) + ring(`${id}-p1g`, GLOW_PULSE.head, 9, 0.28, true) +
+    ring(`${id}-p0`, GLOW_PULSE.tail, 2, 0.3, false) + ring(`${id}-p1`, GLOW_PULSE.head, 2.5, 0.65, false) + `</g>`;
+  return { svg, scr: [x + pad, y + pad, sw, sh], box: [x, y, w, h], h };
 }
+// anim code: the glow frame's pulse circles it at an even pace from lap phase t0 (s) for dur s; a hold cut passes the
+// first scene's length as the second scene's t0, so one pulse runs on across the cut
+const glowRun = (id, t0, dur) => {
+  const off = (t) => -(t / GLOW_PULSE.lap), sh = GLOW_PULSE.tail - GLOW_PULSE.head;
+  return [["p1", 0], ["p1g", 0], ["p0", sh], ["p0g", sh]].map(([k, o]) =>
+    `tl.fromTo("#${id}-${k}", { attr: { "stroke-dashoffset": ${r2(off(t0) + o)} } }, { attr: { "stroke-dashoffset": ${r2(off(t0 + dur) + o)} }, duration: ${r2(dur)}, ease: "none" }, 0);`).join("\n      ");
+};
 // game controller (GameNative / AnyPS5 reels), crafted with the Anatomy kit: a bevelled body on two grips, a d-pad,
 // four face buttons, two sticks and a home lamp (one lime lamp, #id-lmp, opacity 0). marks: "ps" = the white
 // DualSense look (white body and grips, black centre, white touchpad, the four PlayStation shapes), "xbox" = the dark
@@ -1516,6 +1568,67 @@ function padAt(id, cx, base, u = 1, marks = "") {
 }
 
 
+// ---- Free Game Claimer reel (2026-12-10, the user's rules): drop dust, frame swap, frame drop ----
+// drop dust (DESIGN.md 7 "Drop dust"): the ground burst for a dropped object or frame: 14 off-white puffs and 6 ink
+// streaks along its contact edge that kick outward and up and fade on twos. A drop that gets dust never bounces
+// (dropDust lands it with e 0). cx = the object's centre x, y = its contact (bottom) y, w = its footprint width.
+// ids: #id-p0..13 (puffs), #id-s0..5 (streaks) · starts: hidden; dustAt(id, at) fires it
+function dust(id, cx, y, w) {
+  const N = 14;
+  const puffs = Array.from({ length: N }, (_, i) => {
+    const side = i % 2 ? 1 : -1, k = Math.floor(i / 2) / (N / 2 - 1);
+    const x = cx + side * (w * 0.15 + k * w * 0.4), r = 9 + ((i * 7) % 4) * 3;
+    return `<circle id="${id}-p${i}" cx="${r2(x)}" cy="${r2(y - 6 - (i % 3) * 4)}" r="${r}" fill="${T.ink}" opacity="0"/>`;
+  }).join("");
+  const streaks = [[-1, 0], [-1, 1], [-1, 2], [1, 0], [1, 1], [1, 2]].map(([sx, k], i) => {
+    const x0 = cx + sx * (w * 0.5 + 8), y0 = y - 6 - k * 14;
+    return `<line id="${id}-s${i}" x1="${r2(x0)}" y1="${r2(y0)}" x2="${r2(x0 + sx * 30)}" y2="${r2(y0 - 4 - k * 8)}" stroke="${T.ink}" stroke-width="4" stroke-linecap="round" opacity="0"/>`;
+  }).join("");
+  return `<svg width="1080" height="1920" style="position:absolute;left:0;top:0;overflow:visible;z-index:8" data-layout-allow-overlap>${puffs}${streaks}</svg>`;
+}
+// anim code: fires dust(id) at contact time at: puffs spread 70-130 px out and up to 40 px, scale 0.6 -> 1.8, fading
+// over 10 f on twos (steps); streaks fly 40 px out over 8 f
+function dustAt(id, at) {
+  let c = "";
+  for (let i = 0; i < 14; i++) {
+    const dir = i % 2 ? 1 : -1, d = 70 + ((i * 5) % 7) * 10;
+    c += `tl.fromTo("#${id}-p${i}", { x: 0, y: 0, scale: 0.6, opacity: 1 }, { x: ${dir * d}, y: ${-12 - ((i * 3) % 5) * 7}, scale: 1.8, opacity: 0, duration: 0.34, ease: "steps(5)", transformOrigin: "50% 50%", immediateRender: false }, ${r2(at)}); `;
+  }
+  for (let i = 0; i < 6; i++) c += `tl.fromTo("#${id}-s${i}", { opacity: 1, x: 0 }, { opacity: 0, x: ${i < 3 ? -40 : 40}, duration: 0.27, ease: "steps(4)", immediateRender: false }, ${r2(at)}); `;
+  return c;
+}
+// anim code: a drop with dust (DESIGN.md 7 "Drop dust"): land() timed by its CONTACT frame tc (not its start), with no
+// rebound (e 0), then the dust burst and an optional camera kick on the contact frame. sel starts hidden at its drop
+// position (land sets it at build). o = { mass ("medium"), dy (240), dx (0), sq (by mass: light 0.03, medium 0.03,
+// heavy 0.015), origin ("50% 100%"), p (the scene prefix, for kick), kick (px: 0 = none; medium 2, heavy 4-5) }
+function dropDust(sel, dustId, tc, o = {}) {
+  const dy = o.dy == null ? 240 : o.dy, mass = o.mass || "medium", tf = Math.sqrt((2 * dy) / 6000);
+  const sq = o.sq == null ? (mass === "heavy" ? 0.015 : 0.03) : o.sq;
+  const opts = JSON.stringify({ mass, dy, dx: o.dx || 0, e: 0, sq, origin: o.origin || "50% 100%" });
+  return `land("${sel}", ${r2(tc - tf)}, ${opts}); ${dustAt(dustId, tc)}` + (o.kick && o.p ? ` kick("${o.p}", ${r2(tc)}, ${o.kick});` : "");
+}
+// anim code: frame swap (DESIGN.md 7 "Frame swap"): change screenshots by moving the FRAMES, never by sliding the
+// picture inside one frame. outSel (the current screenshot frame) slides out left tilting -7 deg (12 f, E.in) while
+// inSel (the next frame, built at the same rect) comes in from the right tilted +7 deg, straightens (9 f), then
+// drops 40 px and lands flat with no bounce, a dust burst along its base (dust(dustId, its centre x, its bottom y,
+// its width)) and a 3 px kick. at = the word that changes the picture. o = { p (scene prefix, for kick), tilt (7),
+// dx (1150) }
+function frameSwap(outSel, inSel, dustId, at, o = {}) {
+  const tilt = o.tilt || 7, dx = o.dx || 1150, tc = at + 0.3 + 0.115;
+  return `
+      gsap.set("${inSel}", { x: ${dx}, y: -40, rotation: ${tilt}, transformOrigin: "50% 100%" });
+      tl.to("${outSel}", { x: ${-dx}, rotation: ${-tilt}, duration: 0.36, ease: E.in, transformOrigin: "50% 100%" }, ${r2(at - 0.08)});
+      tl.to("${inSel}", { x: 0, rotation: 0, duration: 0.3, ease: "power2.out" }, ${r2(at)});
+      tl.to("${inSel}", { y: 0, duration: 0.115, ease: "power1.in" }, ${r2(at + 0.3)});
+      ${dustAt(dustId, tc)}` + (o.p ? ` kick("${o.p}", ${r2(tc)}, 3);` : "");
+}
+// anim code: a screenshot container frame drops into place (DESIGN.md 7 "Frame drop"): it falls dy px (300) from
+// above under gravity and lands flat with no bounce, a 1.2% squash, a dust burst along its base and a 4 px kick on
+// the contact frame tc. Build dust(dustId, its centre x, its bottom y, its width x 1.05) after it in the DOM.
+function frameDrop(sel, dustId, tc, o = {}) {
+  return dropDust(sel, dustId, tc, { mass: "heavy", dy: o.dy || 300, sq: 0.012, p: o.p, kick: o.kick == null ? 4 : o.kick });
+}
+
 module.exports = {
   fs, path, T, C, S, make, tube, arrow, leader, check,
   r1, txt, label, lead, dtube, barrow, cube, bez, bpath, samples, nsv,
@@ -1525,9 +1638,10 @@ module.exports = {
   BZ_SRC, EZ, bz, E, r2, r3, CAM_O, camOf, toScreen, placeAt, lerp, lerpR, handoff, segEase, carry, morphCode,
   SETTLE, MB, mframe, appWinC, trimRect, hlTrim, pulse, klabel, typed, beatGrid,
   anat, selector, board, rack, rackAt,
-  CSS, HELPERS, scene, sceneRaw, limeEdges, keyOf, makeCues, ctaScene, ctaRects, ctaCut, todoScene,
+  CSS, HELPERS, HELPERS_RUN, scene, sceneRaw, limeEdges, keyOf, makeCues, ctaScene, ctaRects, ctaCut, todoScene,
   screenWin, fitShot, shotBox, agentWin, rails, dimLine, stretch, lensIn, lensOut, converge, pushScreens, zoomIn,
   flatPath, pathPts, spark, sparkRun, ping, sdraw, seed, implode, seedIn, odo, roll, chrome,
   STAGE_K, fullBleed, flashLayer, kword, hold, wordCount, kspan, swapPlate, regionOf, boundsOf, hullOf, isoHull, isoBounds, objBox, plan,
-  phoneFrame, monitorFront, pad, padAt,
+  phoneFrame, glowFrame, glowRun, pad, padAt,
+  dust, dustAt, dropDust, frameSwap, frameDrop,
 };

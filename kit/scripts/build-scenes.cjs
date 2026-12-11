@@ -119,7 +119,7 @@ if (errs.length) {
   </div>
   <script>
     (function () {
-      const tl = gsap.timeline({ paused: true });${L.HELPERS}
+      const tl = gsap.timeline({ paused: true });${L.HELPERS_RUN}
 ${ch.anim}
       window.__timelines["bg"] = tl;
     })();
