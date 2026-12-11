@@ -52,7 +52,12 @@
     "ink": "#ffffff",
     "muted": "#6e6e6e",
     "box": "#d3f654",
-    "boxFill": "rgba(211, 246, 84, 0.2)"
+    "boxFill": "rgba(211, 246, 84, 0.2)",
+    "inkLight": "#15171d",
+    "mutedLight": "#6b6f7a",
+    "boxLight": "#5f7d00",
+    "paper": "#0e0f11",
+    "paperLight": "#f6f6f3"
   },
   "render": {
     "fps": 30,

@@ -11,6 +11,9 @@
 //   - declared boxes: a scene may return boxes: [{ id, r: [x, y, w, h], t?: [t0, t1] }] (its main objects and labels in
 //     .lift coords; L.isoBounds / L.boundsOf help) and overlapOk: [[idA, idB]]. Boxes that overlap while both are on
 //     screen fail, and so do boxes that leave the grid field (x 58..1022, y 170..1305 after the lift).
+//   - a scene with a light ground (lit.cjs ground "page" / "studio") must return capLight: true (the whole scene) or
+//     [[t0, t1], ...] (scene seconds), so the captions switch to dark ink over it.
+// It also writes assets/js/caption-theme.js from every scene's capLight (read by compositions/captions.html).
 const fs = require("fs");
 const path = require("path");
 const L = require("./lib/reel-lib.cjs");
@@ -26,6 +29,7 @@ fs.mkdirSync(OUT, { recursive: true });
 for (const f of fs.readdirSync(OUT)) if (f.endsWith(".html")) fs.unlinkSync(path.join(OUT, f));
 
 let todo = 0;
+const capLight = [];
 const ids = new Map(), errs = [];
 function checkIds(sid, html) {
   const seen = new Set();
@@ -75,6 +79,9 @@ timing.scenes.forEach((t, i) => {
   const html = L.scene({ ...o, id: t.id, p: t.p, dur: t.dur, lift: o.lift || 0, svg: o.svg || "", html: o.html || "", anim: o.anim || "" });
   checkIds(t.id, html);
   checkBoxes(t.id, o, o.lift || 0, t.dur);
+  if (/data-ground="(page|studio)"/.test(html) && o.capLight == null)
+    errs.push(`${t.id}: has a light ground but no capLight. Return capLight: true (light for the whole scene) or [[t0, t1], ...] in scene seconds (from the ground switch to the scene's end), so the captions turn dark over it`);
+  if (o.capLight) for (const [a, b] of (o.capLight === true ? [[0, t.dur]] : o.capLight)) capLight.push([Math.round((t.start + a) * 1000) / 1000, Math.round((t.start + Math.min(b, t.dur)) * 1000) / 1000]);
   fs.writeFileSync(path.join(OUT, `${t.id}.html`), html);
   console.log(`${t.id.padEnd(14)} ${String(t.dur).padStart(5)}s  ${src ? path.basename(src) : "TODO placeholder"}`);
 });
@@ -88,6 +95,14 @@ if (todo) console.log(`\n${todo} scene(s) still TODO`);
     const bad = P.report.filter((r) => r.issues.length);
     if (bad.length) console.log(`⚠ ${bad.length} handoff(s) out of range (warning, not an error): fix them in scripts/scenes/_plan.cjs`);
   }
+}
+// the captions' ground theme: light spans, merged where scenes touch
+{
+  const merged = [];
+  for (const s of capLight.sort((a, b) => a[0] - b[0])) { const l = merged[merged.length - 1]; if (l && s[0] <= l[1] + 0.02) l[1] = Math.max(l[1], s[1]); else merged.push([...s]); }
+  fs.mkdirSync(path.join(ROOT, "assets/js"), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, "assets/js/caption-theme.js"), `window.__capTheme = { light: ${JSON.stringify(merged)} };\n`);
+  if (merged.length) console.log(`captions       dark ink over ${merged.map((s) => s.join("-")).join(", ")} s (light grounds)`);
 }
 if (errs.length) {
   console.error(`\n✗ build checks failed:\n  ${errs.join("\n  ")}`);

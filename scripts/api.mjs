@@ -93,7 +93,7 @@ const modItems = (file) => {
   for (const n of names) if (!done.has(n)) uiItems.push({ name: n, params: null, doc: "", meta: "" });
   return uiItems;
 };
-const uiItems = modItems("ui.cjs"), lightItems = modItems("light.cjs");
+const uiItems = modItems("ui.cjs"), lightItems = modItems("light.cjs"), litItems = modItems("lit.cjs");
 
 const fmt = (it) => `- \`${it.name}${it.params != null ? `(${it.params.replace(/\s+/g, " ")})` : ""}\`${it.doc ? ` ${it.doc}` : ""}` +
   (it.meta ? `\n  - ${it.meta}` : "");
@@ -117,6 +117,9 @@ const md = [
   ...(lightItems.length ? ["## Light replica UI (kit/scripts/lib/light.cjs: `const F = require(\"../lib/light.cjs\")(L, { acc: \"#5a5cf0\" }), C = F.C`; DESIGN.md 5.9)", "",
     "The default for every custom app window: a close, simplified replica of the product's own UI in its light theme, with the cursor doing every click and drag. Pass the product's colours; `F.PAL` is the data palette (DESIGN.md 2).", "",
     ...lightItems.map(fmt), ""] : []),
+  ...(litItems.length ? ["## Lit objects (kit/scripts/lib/lit.cjs: `const M = require(\"../lib/lit.cjs\")(L)`; DESIGN.md 5.10, 7 \"Lit motion\")", "",
+    "Only for a reel whose direction brief says `Render tier: lit`. Hero objects lit by one upper-left key: materials, bevels, thickness, parts, contact by ground, the sheen, grounds and the one-lit-subject helpers. Builders return html for a scene's `html`; the anim builders (sheen, turn, growCyl, growBar, lampOn, ringOn, dim, groundSwitch, touchAt ...) return timeline code strings to concatenate into `anim`.", "",
+    ...litItems.map(fmt), ""] : []),
   "## CSS classes (the scene shell's stylesheet, usable in any scene's html)",
   "",
   ...css.map((c) => `- \`${c.sel}\`${c.doc ? ` ${c.doc}` : ""}`),
@@ -136,5 +139,5 @@ if (process.argv.includes("--check")) {
   ok("kit/API.md matches the kit lib");
 } else {
   fs.writeFileSync(OUT, md);
-  ok(`kit/API.md: ${helpers.length} timeline helpers, ${seen.size} lib exports, ${uiItems.length} ui pieces, ${lightItems.length} light pieces (${md.split("\n").length} lines)`);
+  ok(`kit/API.md: ${helpers.length} timeline helpers, ${seen.size} lib exports, ${uiItems.length} ui pieces, ${lightItems.length} light pieces, ${litItems.length} lit pieces (${md.split("\n").length} lines)`);
 }

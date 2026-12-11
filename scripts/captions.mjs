@@ -7,7 +7,12 @@
 // to two lines. Each group stays up until the next one starts and blurs out just before it.
 // script/reel.json -> "captions" overrides config.json for one reel; its "keywords": [{ "word": "taskbar.", "nth": 0 }]
 // (the spoken word(s) as written in the script, punctuation included or not; nth = which occurrence) get the boxes.
-// Writes compositions/captions.html.
+// Each keyword may carry its own box colour: { "word": "cache", "col": "#8b7cf6" } (the concept's identity colour from
+// the direction brief); without one the box is captions.box (dark ground) or captions.boxLight (light ground).
+// Captions follow the ground: build-scenes.cjs writes assets/js/caption-theme.js (window.__capTheme.light = the
+// absolute time spans a scene declared as a light ground, its capLight), and over those spans the words use
+// inkLight / mutedLight instead of ink / muted, changing colour on the frame the ground changes.
+// Writes compositions/captions.html (and an empty caption-theme.js when the project has none yet).
 import fs from "node:fs";
 import path from "node:path";
 import { CFG, projectDir, need, rd, ok, fail } from "./_common.mjs";
@@ -29,7 +34,7 @@ for (const kw of keywords) {
   for (let i = 0; i + parts.length <= words.length; i++) {
     if (parts.every((p, j) => key(words[i + j].text) === p)) { if (seen === (kw.nth || 0)) { hit = i; break; } seen++; }
   }
-  if (hit < 0) missing.push(kw.word); else spans.set(hit, { from: hit, to: hit + parts.length - 1 });
+  if (hit < 0) missing.push(kw.word); else spans.set(hit, { from: hit, to: hit + parts.length - 1, col: kw.col || null });
 }
 if (missing.length) fail(`caption keyword(s) not in the voice: ${missing.join(", ")} (reel.json -> captions.keywords; spell them as script/cues.md shows)`);
 
@@ -86,7 +91,7 @@ const cap = G.map((g, gi) => {
     const sp = ui < g.units.length - 1 && ui !== g.br ? " " : "";
     if (u.kw) {
       const ws = []; for (let i = u.from; i <= u.to; i++) ws.push(span(i, " kwd"));
-      inner += `<span class="k" data-t="${kwTime(u).toFixed(2)}">${ws.join('<span class="sp"> </span>')}<span class="sel"><span class="hd tl"></span><span class="hd br"></span></span></span>${sp}`;
+      inner += `<span class="k" data-t="${kwTime(u).toFixed(2)}"${u.kw.col ? ` data-col="${esc(u.kw.col)}"` : ""}>${ws.join('<span class="sp"> </span>')}<span class="sel"><span class="hd tl"></span><span class="hd br"></span></span></span>${sp}`;
     } else inner += span(u.from) + sp;
     if (ui === g.br) inner += "<br />";
   });
@@ -96,6 +101,7 @@ const cap = G.map((g, gi) => {
 
 const doc = `<template>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script src="assets/js/caption-theme.js"></script>
   <style>
     @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-var.woff2") format("woff2"); font-weight: 100 900; }
     #root { position: absolute; inset: 0; pointer-events: none; }
@@ -118,23 +124,42 @@ ${cap.join("\n")}
     (function () {
       const tl = gsap.timeline({ paused: true });
       const gs = document.querySelectorAll("#root .cg");
+      // the ground under the captions: light spans [[t0, t1], ...] in reel seconds (caption-theme.js, from the scenes)
+      const LIGHT = ((window.__capTheme || {}).light || []).slice().sort((a, b) => a[0] - b[0]);
+      const isLight = (t) => LIGHT.some((s) => t >= s[0] - 0.001 && t < s[1] - 0.001);
+      const INK = (t) => (isLight(t) ? "${C.inkLight || "#15171d"}" : "${C.ink}");
+      const MUTED = (t) => (isLight(t) ? "${C.mutedLight || "#6b6f7a"}" : "${C.muted}");
+      const EDGES = LIGHT.flatMap((s) => [s[0], s[1]]);
       gs.forEach((g, gi) => {
         const end = parseFloat(g.dataset.s) + parseFloat(g.dataset.d);
         const ws = Array.from(g.querySelectorAll(".w"));
         // every tween lands before the group's exit starts (end - 0.08), so none of them tails over it
         const fit = (t, d) => Math.max(0.04, Math.min(d, end - 0.085 - t));
+        const mute = [];
         ws.forEach((w, i) => {
           const t = parseFloat(w.dataset.t);
+          w.style.color = INK(t);
           tl.fromTo(w, { opacity: 0, filter: "blur(12px)", y: 8 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: fit(t, 0.16), ease: "expo.out" }, t);
           // the newest word is bold white; earlier words drop to muted regular (keywords keep their weight)
           const next = ws.slice(i + 1).find((x) => parseFloat(x.dataset.t) > t);
           if (next && !w.classList.contains("kwd")) {
             const nt = Math.max(parseFloat(next.dataset.t), t + fit(t, 0.16));
-            tl.to(w, { color: "${C.muted}", fontWeight: 450, duration: fit(nt, 0.14), ease: "power2.out" }, nt);
+            tl.to(w, { color: MUTED(nt), fontWeight: 450, duration: fit(nt, 0.14), ease: "power2.out" }, nt);
+            mute[i] = nt;
           }
         });
+        // a ground change while this group is up: every word already shown takes the new ground's ink (or muted)
+        EDGES.filter((b) => b > parseFloat(g.dataset.s) + 0.02 && b < end - 0.1).forEach((b) => ws.forEach((w, i) => {
+          if (parseFloat(w.dataset.t) > b) return;
+          tl.to(w, { color: mute[i] != null && mute[i] <= b ? MUTED(b + 0.01) : INK(b + 0.01), duration: 0.1, ease: "none" }, b);
+        }));
         g.querySelectorAll(".k").forEach((k) => {
           const t = parseFloat(k.dataset.t), sel = k.querySelector(".sel");
+          // the box takes the keyword's own colour (its concept's identity colour), else the ground's default
+          const col = k.dataset.col || (isLight(t) ? "${C.boxLight || "#5f7d00"}" : "${C.box}");
+          sel.style.borderColor = col;
+          sel.style.background = k.dataset.col || isLight(t) ? "color-mix(in srgb, " + col + " 16%, transparent)" : "${C.boxFill}";
+          sel.querySelectorAll(".hd").forEach((h) => { h.style.background = col; h.style.borderColor = isLight(t) ? "${C.paperLight || "#f6f6f3"}" : "${C.paper || "#0e0f11"}"; });
           tl.fromTo(sel, { opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1, duration: fit(t, 0.22), ease: "back.out(1.6)" }, t);
           tl.fromTo(sel.querySelectorAll(".hd"), { scale: 0 }, { scale: 1, duration: fit(t + 0.13, 0.2), ease: "back.out(2)", stagger: 0.05 }, t + 0.08);
         });
@@ -151,6 +176,10 @@ ${cap.join("\n")}
 `;
 fs.mkdirSync(path.join(dir, "compositions"), { recursive: true });
 fs.writeFileSync(path.join(dir, "compositions/captions.html"), doc);
+{ // the theme file must exist before the first build (build-scenes.cjs rewrites it from the scenes' capLight)
+  const tf = path.join(dir, "assets/js/caption-theme.js");
+  if (!fs.existsSync(tf)) { fs.mkdirSync(path.dirname(tf), { recursive: true }); fs.writeFileSync(tf, "window.__capTheme = { light: [] };\n"); }
+}
 ok(`captions.html: ${G.length} groups, ${spans.size} keyword box(es), top ${C.top}px, ${C.size}px`);
 if (!keywords.length) console.log(`⚠ no caption keywords: add one per line in script/reel.json -> "captions": { "keywords": [{ "word": "..." }] } (DESIGN.md 8), then re-run captions`);
 const long = G.filter((g) => g.text.length > C.maxChars);

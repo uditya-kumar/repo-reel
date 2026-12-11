@@ -2,8 +2,8 @@
 
 This file defines how every frame of a repo reel looks and moves. It is the v3 MultiPath reel turned into rules.
 It has two parts:
-- **Locked identity** (sections 1–3, the frame anatomy rules in 4 (frame chrome included), the line work and screenshot rules in 5, the CTA in 6.1, the bans in 7, and 8 captions). This is the brand. It never changes between reels.
-- **Open: motion and layout.** The scene patterns in 6 and the motion primitives in 7 are proven examples, not a closed list. Each reel should design the scenes its content needs, as long as every frame stays inside the locked identity.
+- **Fixed in every reel (the user's rules, 2026-12-10 and 2026-12-11): the drop dust with no bounce (7 "Drop dust") and the default CTA scene (6.1).** Everything else is the **house default**, not a lock: the palette, page and grid, line work, type, frame chrome, captions and the motion bans in sections 1–5, 7 and 8 describe how a reel looks when its direction brief says nothing else. **The direction brief decides** (the user lifted the locked identity on 2026-12-11): when `direction.md` sets a render tier, a ground plan, identity colours, an accent, caption colours or a type choice, build that, and where it is silent use the defaults here. Voice and music are set by WORKFLOW.md, not by this file.
+- **Open: motion and layout.** The scene patterns in 6 and the motion primitives in 7 are proven examples, not a closed list. Each reel designs the scenes its content needs. New objects, patterns and motion are held to the same bar as the kit: verify.mjs clean, readable on a phone, and consistent within the reel (one light rig, one accent logic, one caption system from first frame to last).
 Visual references: `references/style-reference-dark.png` (target look) and `references/golden/` (v3 frames, the quality bar).
 
 **Contents:** 1 Style · 2 Palette · 3 Type · 4 Frame anatomy (frame chrome, stage scale) · 5 Building blocks (5.1 Projection, 5.2 Line, 5.3 Fills, 5.4 Objects, 5.5 Tags, 5.6 Plate, 5.7 Screenshots, 5.8 Crafted objects, 5.9 Drawn app UI) · 6 Scene patterns (6.1 CTA) · 7 Motion (eases, primitives, v4 motion layer, v5 implode cut, bans) · 8 Captions · 9 Checklist
@@ -16,7 +16,7 @@ This is a calm, technical, editorial product illustration on a near-black page.
 Dark-grey **isometric objects** are drawn with **thin, even, off-white outlines** and flat fills. They sit on a faint **column grid**.
 An **acid-lime brand accent** marks the reel's own signals: check tags, plates, the caption keyword box and the CTA. **Visual components** (lanes, threads, segments, chart series, progress, a file map, data flowing between objects) may use the colourful **data palette** (section 2) instead of lime alone, so many parallel things can be told apart. Everything else stays neutral.
 Text uses **Inter**, laid out like a printed spec sheet: small all-caps callout labels with leader lines. There is **no header block and no hero word** (no title, kicker, subtitle or big per-frame heading). The illustration carries each frame, and the captions carry the words.
-There are no gradients, drop shadows, glows (the one exception: the glowing screen frame round a real clip, 5.4), rounded "app UI" chrome or hand-drawn wobble in the reel's own frame. It should feel like a diagram from a well-designed hardware manual.
+There are no gradients, drop shadows, glows (the exceptions: the glowing screen frame round a real clip, 5.4, and the hero objects and grounds of a **lit-tier** reel, 5.10), rounded "app UI" chrome or hand-drawn wobble in the reel's own frame. It should feel like a diagram from a well-designed hardware manual.
 The one exception is a **drawn app interface** (the product's own app, a downloader, a dialog, a dashboard): it is drawn as a **close, simplified replica of the product's real UI in its light theme**, with real contents, and a **cursor** does every click and drag in it (section 5.9). Never grey placeholder blocks.
 
 **Keywords:** isometric, line art, technical manual, editorial, quiet, precise, monochrome plus a lime accent and a colourful data palette.
@@ -128,7 +128,7 @@ These exist as helpers in the kit. Reuse a kit object first. When a beat needs o
 Use round caps and joins. Line weight never changes with depth.
 
 ### 5.3 Fills (3-tone, flat)
-Top = `g100` (or `hi` for small parts), left = `g300`, right = `g500`. Recesses and screens = `g700` / `g900`. There are no gradients, soft shadows, highlights or glare. Depth comes only from face tone and outlines.
+Top = `g100` (or `hi` for small parts), left = `g300`, right = `g500`. Recesses and screens = `g700` / `g900`. There are no gradients, soft shadows, highlights or glare. Depth comes only from face tone and outlines. (A lit-tier reel's hero objects follow 5.10 instead; its supporting line objects still follow this.)
 
 ### 5.4 Objects (library)
 - **Hardware:** router (box, two antennae, three LEDs with one lime), phone (slab, dark screen with "5G" and signal bars), laptop (open lid, key grid, dark screen with a lime glyph), adapter or chip board (slab, port row, traces, "MP"-style chip), Ethernet box (two ports, lime LED), workspace (closed container, lid seam, folder mark, lime LED), stopwatch (flat dial, lime pie sweep).
@@ -232,6 +232,27 @@ Every app window the reel draws (the product's own app, a downloader, a dialog, 
 - **Pieces** (API.md "Drawn app UI"): `win`, `card`, `input`, `btn`, `pill`, `badge`, `status`, `toggle`, `kbd`, `chev`, `ccWelcome`/`ccInput`/`ccLine` (Claude Code), `booking` (a booking app with real states, an example of building a product's UI), `compareFrame`, `scanLine`, `wireSvg`, `chrome` + `grow`, `mframeL`.
 - **Motion:** a window's frame can grow open (`chrome` + `grow`: an svg rounded rect whose attributes tween, under a bare `win` layer whose `clip-path: inset(... round 12px)` and `y` follow it); never tween `top`/`height`/`left`/`width` (the check fails them as non-transform motion). Cross-cut handoffs between drawn windows use `mframeL` (the lib's morph frame in obsidian + smoke). A UI can **rebuild** part by part (`wireSvg` + `rebuild`: each part's rounded iris wireframe trims on, then its contents wipe in), and panes push inside one window under a tab strip whose lime underline slides on each word.
 - Worked example: `kit/examples/replica/` (the Replica reel: Claude Code with the eleven commands, a booking app and its clone, recon.md, a tabbed build window, a test runner and compare slider, a review analyser, a landing page).
+
+### 5.10 Lit tier (the user's word, 2026-12-11; `kit/scripts/lib/lit.cjs`, examples in `kit/examples/lit/`)
+
+A reel is **lit** when its direction brief says `Render tier: lit` (reel-direction `references/lighting-materials.md`). Then its **hero objects** are lit, made of a named material and filmed, and the bans on gradients, shadows, glows and highlights in sections 1, 5.3 and 9 are lifted **for those objects and their grounds only**. A reel with no brief, or a brief that says `line`, is built exactly as before.
+
+**Defaults a lit reel keeps unless its brief says otherwise:** Inter, the lime accent for the reel's own signals, the frame chrome, safe areas, the motion bans (7) and the light-replica rule for app UI (5.9). **Always fixed:** the CTA (6.1) and the drop dust with no bounce. Supporting parts (leader lines, caps labels, tags, plates, tubes, packets) stay line work so the lit heroes stand out; on a light ground they are drawn in `M.INK`. Screenshots keep their outline and are never recoloured or shadowed.
+
+**What changes:** a lit object has **no ink outline**. Its edge is its rim pair.
+
+- **One light rig.** The key is upper-left for the whole reel: faces that look up or left are lightest, faces that look down or right darkest; every bevel carries a light line on its top and left and a dark line on its bottom and right (`M.face`). Shadows fall down-right, the same offset for every object. The only saturated light is a practical one that belongs to an object (`M.lcd`, `M.lamp`, a screen).
+- **Material cast** (`M.MAT`: gold, goldBrushed, steel, aluminium, gunmetal, plastic, glass, white, paper, pcb; `M.enamel(col)` for any identity colour; a reel adds its own with `{ mats }`). Each hero object is one or two materials from the brief's material cast, chosen for what the object means in the script, and it never changes material. Use 5–6 materials at most. Different materials in one frame must look different under the same light.
+- **Thickness and parts.** `M.slab` gives a bevelled plate or body with a `depth`; fill it with the parts a real one has: `M.screws4`, `M.vents`, `M.recess`, `M.engrave`, `M.lcd`, `M.lamp`. A hero object with no visible side or part is a picture of the object.
+- **Contact by ground** (`ground` option of every lit object, `M.contact`): `"dark"` = a soft pool of the object's own colour, plus `M.mirror` for a hero that holds on a glossy floor · `"page"` = one drop shadow down-right · `"studio"` = a tight contact shadow plus a wider faint one down-right. A lifted object's contact widens and fades; a landed one tightens. This replaces the ink contact line of line reels.
+- **Ground plan** (`M.ground`): `"dark"` (the page with a soft lift behind the subject), `"haze"` (the hook: a haze in the hero's colour and a floor line), `"page"` (off-white with the grid: diagram scenes of the light world), `"studio"` (a studio sweep with a horizon: object scenes of the light world). The brief says what each world means and when it switches. **Light grounds fill the whole frame, captions included:** the scene returns `capLight: true` (or `[[t0, t1]]` in scene seconds from a ground switch on) and the captions turn to dark ink over it on the frame the ground changes (8; the build fails without it). A light ground covers the frame chrome's scene bars while it is up. Consecutive light scenes return `fade: false` so the dark page never flashes between them. Labels and leaders on a light ground use `M.INK`.
+- **One lit subject.** In every frame one object is the subject: its lamp or display is on (`M.lampOn`), a floor outline in its identity colour is drawn round its footprint (`M.ring` + `M.ringOn`), or a quiet halo sits behind it on a dark ground (`M.halo`); the rest go to 45% and a 6 px blur (`M.dim`). One glow at a time: the old one leaves (`ringOff`, `lampOff`, `undim`) as the new one arrives. This is the one place blur is a look at rest.
+- **Identity colours.** Each concept in the script keeps one colour for the whole reel (from the product's own palette or the data palette, 2): on its object's enamel or display, its floor outline, its label, **and the caption keyword box when its word is spoken** (`"col"` on that keyword in `reel.json`, section 8). Keywords with no concept colour keep the default box.
+- **Charts are objects.** A bar is `M.cyl` (a shaded cylinder with a cap, grown by `M.growCyl`) or `M.bar` (a glossy flat bar, `M.growBar`), in the identity colour or material of what it counts, with its number counting on twos beside it and its real source named. Where the brief says so, the counted objects themselves fly in and stack as the bar. The result appears once as `M.word3d`.
+- **The phone** is `M.phone`: a lit handset with a light screen holding the product's real UI built with `light.cjs`, operated step by step; a tap is `M.touch` + `M.touchAt`, and the control answers on the press frame. It is a mass object (light, glass): it lands, it is never faded in. (`phoneFrame` remains the line-tier handset.)
+- **Coins and discs** (`M.coin`) are for whatever the reel counts (a token, a credit, a star, a file). Marks on the face use dark `on` ink unless the face is dark enough for white at 3:1.
+- **Text on lit objects must pass the contrast check** like all text: `M.engrave` prints light on dark materials and dark on light ones (`on: "light"`).
+- **Not content.** The examples and the reference reels behind this tier show how to light and film an object. Each reel's objects, metaphor and numbers come from its own repo and script (SKILL.md rule 2 and 7).
 
 ## 6. Scene patterns (examples, not a mapping)
 
@@ -407,6 +428,13 @@ The CTA line comes from `/repo-script` and is always `Comment "{KEYWORD}" and I'
     | **Implode to a seed** | a turn in the argument | v5, above |
     | **Hard cut** | rare: only on a beat word, together with a world flip | |
   - Keep world flips to every 15–30 s at most, and never two kinds of frame transition on one cut. A cut that doesn't match-cut returns `fade: false` on its out side and **drops that cut's morph frame from `over`** (an `mframe` left in `over` without `mfSet` draws as a white square at the top-left).
+- **Lit motion (lit tier only, 5.10; code builders in `kit/scripts/lib/lit.cjs`):**
+  - **Sheen** (`M.sheen(id, at)`): one soft band of light crosses one glossy face (glass, polished or plated metal, enamel) left to right in 8 f, once, 2–6 f after the object settles or on the word that names it. One object at a time, about one per 5–8 s; it is a rationed accent and each use is a `sheen` row in the direction's hit list. Never on matte materials, never across the page.
+  - **Turn** (`M.turn(id, at)`): a coin or disc stands on its edge and turns to face over 12 f, its thickness visible on the way. One turn per hero object, on the word that needs it. The light stays upper-left while it turns.
+  - **Ground switch** (`M.groundSwitch(toId, at)`): the world changes under a subject that holds its place and look: the new ground comes up in 4 f on the first word of the sentence that changes mode, while the old world's props blur out (`blurOut` / `M.dim`) over the same frames. A ground never changes with nothing carried across it.
+  - **Rack focus** (`M.dim` / `M.undim`): the group that is not the subject goes to 45% and 6 px blur over 8 f as the new subject arrives in front.
+  - **Grow** (`M.growCyl`, `M.growBar`): bars grow `E.out` over 0.6 s with their numbers counting on twos; all growth is a transform, never a layout tween.
+  - Lit objects that fall still land with `land` / `dropDust` by their class, with **no bounce** (the drop-dust rule stands); their contact layer (`#id-s`) widens and fades while they are in the air.
 - **First frame (hook scene, 6.0):** the hook's main object and its number are on screen by 0.5s. Entrance moves on them start at 0 and finish by 0.5s (a 0.35–0.45s `E.out` slide or assemble), or the object is simply there at frame 0 with only its secondary parts animating in. "Show it on its word" (below) doesn't hold the hook object back: the hook is the first word. `verify.mjs` checks this.
 - **Sync:** every visual event lands on its word in `transcript.json`. Objects appear just before or on the word that names them, and tags pop on the word that confirms them.
 - **Banned (locked, these break the calm style):** `back.out` (except the caption keyword box's pop, section 8), elastic, bounce, overshoot on interface, type and camera (mass objects rebound by physics through `land`, above), rotation entrances, shakes (a mass impact's single `kick` is not a shake), whip pans (the world-flip whip above, `whipOut` / `whipIn` with its flash, is the one sanctioned whip), glitches, spins and infinite loops.
@@ -415,6 +443,12 @@ The CTA line comes from `/repo-script` and is always `Comment "{KEYWORD}" and I'
 ---
 
 ## 8. Captions
+
+**Captions follow the frame (the user's rule, 2026-12-11).** Position, size, grouping and the word-by-word motion below are the default. Two things follow the direction brief:
+- **Ground.** Over a light ground the words are dark (`captions.inkLight` `#15171d`, earlier words `mutedLight` `#6b6f7a`), over a dark ground light (`ink`, `muted`). Scenes declare their light spans with `capLight`; `build-scenes.cjs` writes them to `assets/js/caption-theme.js` and the captions change ink on the frame the ground changes. Nothing is re-timed.
+- **Keyword box colour.** A keyword may carry its concept's identity colour: `{ "word": "cache", "col": "#8b7cf6" }` in `reel.json` → `captions.keywords`. Without `col` the box is `captions.box` (lime) on a dark ground and `captions.boxLight` (a dark olive-lime, `#5f7d00`) on a light one. Pick a `col` that reads on the ground it appears over (3:1 against it).
+- A reel's brief may also set `captions.ink`, `muted`, `box`, `boxFill`, `top` and `size` in `reel.json`; the defaults live in `scripts/config.json`.
+
 
 Karaoke captions: the /explainer-reel caption system with its selection box in the brand lime. The user preferred them to the v3 plate captions and made them the default after the BatteryHub reel (`videos/39batteryhub`, 2026-11-22). `scripts/captions.mjs` builds them; settings are in `config.json` → `captions`, and per-reel overrides go in `reel.json` → `captions`.
 - **No plate:** bold Inter words float on the page, centred, 72px, line height 1.14, `-0.015em` tracking. A group longer than 14 characters wraps to two balanced lines (the first line slightly shorter).
@@ -443,7 +477,7 @@ Karaoke captions: the /explainer-reel caption system with its selection box in t
 - Hold new objects, patterns and motion to the same bar: verify.mjs clean (0 errors, 0 warnings) and side by side with `references/golden/` they read as the same reel.
 
 **Don't**
-- Use gradients, shadows, glows, blur as a look (motion blur and the explainer transitions' blur only on moving parts, sharp at rest), 3D renders or photo textures.
+- Use gradients, shadows, glows, blur as a look (motion blur and the explainer transitions' blur only on moving parts, sharp at rest), 3D renders or photo textures. **Lit tier (5.10) lifts this for hero objects and grounds only**, when the direction brief says `Render tier: lit`; even then no 3D renders or photo textures, and nothing lit that the brief's material cast doesn't list.
 - Use rounded SaaS cards or pills in the reel's own frame (they belong only inside drawn app UI, 5.9), emoji, stickers or rotated stamps.
 - Draw placeholder UI: grey bars or empty boxes standing in for an app's contents.
 - Open the reel on an empty grid that draws itself in, or put a README, web page or dense screenshot in the hook, twist or meet scenes.
