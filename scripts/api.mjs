@@ -118,7 +118,7 @@ const md = [
     "The default for every custom app window: a close, simplified replica of the product's own UI in its light theme, with the cursor doing every click and drag. Pass the product's colours; `F.PAL` is the data palette (DESIGN.md 2).", "",
     ...lightItems.map(fmt), ""] : []),
   ...(litItems.length ? ["## Lit objects (kit/scripts/lib/lit.cjs: `const M = require(\"../lib/lit.cjs\")(L)`; DESIGN.md 5.10, 7 \"Lit motion\")", "",
-    "Only for a reel whose direction brief says `Render tier: lit`. Hero objects lit by one upper-left key: materials, bevels, thickness, parts, contact by ground, the sheen, grounds and the one-lit-subject helpers. Builders return html for a scene's `html`; the anim builders (sheen, turn, growCyl, growBar, lampOn, ringOn, dim, groundSwitch, touchAt ...) return timeline code strings to concatenate into `anim`.", "",
+    "Only for a reel whose direction brief says `Render tier: lit`. Hero objects lit by one upper-left key: materials, bevels, thickness, parts, contact by ground, the sheen, grounds and the one-lit-subject helpers. Builders return html for a scene's `html`; the anim builders (sheen, turn, growCyl, growBar, lampOn, dim, groundSwitch, touchAt ...) return timeline code strings to concatenate into `anim`.", "",
     ...litItems.map(fmt), ""] : []),
   "## CSS classes (the scene shell's stylesheet, usable in any scene's html)",
   "",

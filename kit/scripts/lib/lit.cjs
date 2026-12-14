@@ -254,19 +254,6 @@ module.exports = (L, over = {}) => {
   const groundOut = (id, at, o = {}) => `tl.to("#${id}", { opacity: 0, duration: ${o.dur || 0.13}, ease: "none" }, ${r2(at)}); `;
 
   // ---- one lit subject (DESIGN.md 5.10 "One lit subject") ----
-  // a floor outline in a subject's identity colour, round its footprint: a rounded rect (or o.pts: polygon points for
-  // an iso footprint) with a soft glow of the same colour. It is a ring on the GROUND, not a halo round the object:
-  // put it under the object in the html. ids: #id (the stroke) · starts: undrawn; ringOn draws it, ringOff clears it
-  const ring = (id, x, y, w, h, col, o = {}) => {
-    const sw = o.sw || 3, shape = o.pts
-      ? `<polygon id="${id}" points="${o.pts.map((p) => p.map(r2).join(",")).join(" ")}" pathLength="1"`
-      : `<rect id="${id}" x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${o.r == null ? 14 : o.r}" pathLength="1"`;
-    return `<svg ${DECO} width="1080" height="1920" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 10px color-mix(in srgb, ${col} 70%, transparent))">${shape} fill="none" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`;
-  };
-  // anim code: the floor outline draws round the subject over 10 f, on the word that names it
-  const ringOn = (id, at, dur = 0.33) => `tl.fromTo("#${id}", { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, duration: ${dur}, ease: E.inOut, immediateRender: false }, ${r2(at)}); `;
-  // anim code: the old subject's outline fades over 7 f as the next subject's comes on (one glow at a time)
-  const ringOff = (id, at) => `tl.to("#${id}", { opacity: 0, duration: 0.23, ease: E.in }, ${r2(at)}); `;
   // a soft halo of an identity colour BEHIND an object on a dark ground (w x h box at x, y): small and quiet
   // (blur 22 px, 30%). Dark grounds only: on a light ground the pointer is a shadow and a colour fill.
   // ids: #id · starts: hidden; lampOn(id, at) lights it, lampOff clears it
@@ -292,6 +279,6 @@ module.exports = (L, over = {}) => {
     screw, screws4, vents, recess, engrave, lcd, lamp, lampOn, lampOff,
     coin, turn, cyl, growCyl, bar, growBar, word3d,
     phone, touch, touchAt,
-    ground, groundSwitch, groundOut, ring, ringOn, ringOff, halo, dim, undim, mirror,
+    ground, groundSwitch, groundOut, halo, dim, undim, mirror,
   };
 };

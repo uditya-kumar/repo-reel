@@ -374,7 +374,7 @@ The default for every custom app window: a close, simplified replica of the prod
 
 ## Lit objects (kit/scripts/lib/lit.cjs: `const M = require("../lib/lit.cjs")(L)`; DESIGN.md 5.10, 7 "Lit motion")
 
-Only for a reel whose direction brief says `Render tier: lit`. Hero objects lit by one upper-left key: materials, bevels, thickness, parts, contact by ground, the sheen, grounds and the one-lit-subject helpers. Builders return html for a scene's `html`; the anim builders (sheen, turn, growCyl, growBar, lampOn, ringOn, dim, groundSwitch, touchAt ...) return timeline code strings to concatenate into `anim`.
+Only for a reel whose direction brief says `Render tier: lit`. Hero objects lit by one upper-left key: materials, bevels, thickness, parts, contact by ground, the sheen, grounds and the one-lit-subject helpers. Builders return html for a scene's `html`; the anim builders (sheen, turn, growCyl, growBar, lampOn, dim, groundSwitch, touchAt ...) return timeline code strings to concatenate into `anim`.
 
 - `INK` ink for labels and leaders that sit on a LIGHT ground (page / studio): the kit's off-white ink is unreadable there
 - `brush(dir = 90, a = 0.07)` a brushed-metal grain to lay over a face gradient (dir: the brush direction in degrees; 90 = horizontal strokes)
@@ -418,9 +418,6 @@ Only for a reel whose direction brief says `Render tier: lit`. Hero objects lit 
   - ids: #id · starts: visible, or hidden (opacity 0) with o.hidden for groundSwitch
 - `groundSwitch(toId, at, o = {})` anim code: the ground switch (DESIGN.md 7 "Ground switch"): the world changes under a subject that holds its place and look. toId (built with o.hidden, above fromId in the html, below the subject) comes up through mid-grey in 4 f; fire it on the first word of the sentence that changes mode, and blur the old world's props out over the same frames (dim / blurOut). Never switch grounds with nothing carried across.
 - `groundOut(id, at, o = {})` anim code: a ground leaves (back to the dark page) over 4 f
-- `ring(id, x, y, w, h, col, o = {})` a floor outline in a subject's identity colour, round its footprint: a rounded rect (or o.pts: polygon points for an iso footprint) with a soft glow of the same colour. It is a ring on the GROUND, not a halo round the object: put it under the object in the html. ids: #id (the stroke) · starts: undrawn; ringOn draws it, ringOff clears it
-- `ringOn(id, at, dur = 0.33)` anim code: the floor outline draws round the subject over 10 f, on the word that names it
-- `ringOff(id, at)` anim code: the old subject's outline fades over 7 f as the next subject's comes on (one glow at a time)
 - `halo(id, x, y, w, h, col)` a soft halo of an identity colour BEHIND an object on a dark ground (w x h box at x, y): small and quiet (blur 22 px, 30%). Dark grounds only: on a light ground the pointer is a shadow and a colour fill.
   - ids: #id · starts: hidden; lampOn(id, at) lights it, lampOff clears it
 - `dim(sel, at, o = {})` anim code: everything that is NOT the subject sits back: to 45% and a 6 px blur over 8 f (a rack focus when the new subject arrives in front). sel = the group(s) to send back. o = { to (0.45), blur (6), dur (0.27) }
