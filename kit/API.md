@@ -31,27 +31,40 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 - `mfSet(id, r)`
 - `morph(id, A, B, at, dur, ease)`
 - `dropIn(s, at, o = {})` drop-in (DESIGN.md 5.8 "assemble bottom-up"): an element or a list falls dy px into place with a short fade. The from-state is set once at build and both moves are .to tweens, so the pair never trips gsap_repeated_fromto_without_baseline. o = { dy (-40), dur (0.5), fade (0.1), stagger (0), ease (E.out) }
+  - opts: dy=-40, dur=0.5, fade=0.1, stagger=0, ease=E.out
 - `assemble(s, at, o = {})` a crafted object's parts, bottom-up (pass its parts list: assemble(q("#a-p0, #a-p1"), at))
 - `land(s, at, o = {})` a MASS object lands under the reel's gravity (DESIGN.md 7 "Mass objects"; reel-direction physics.md): it falls dy px on power1.in (time from G = 6000 px/s2), stretches into the fall, squashes by its class on contact, rebounds height x e (light 2 hops, medium and heavy 1, none under 3 px) and settles. Never for interface or type (they don't overshoot). Returns the contact time: put dust, glints and kick() on it. Starts hidden at its drop position (set at build). Don't also pop() / bpop() the same element (their scale origin is 50% 50%). o = { mass: "light" | "medium" | "heavy" (medium), dy (120), dx (0; a throw from dx px aside: constant x speed, so the path is a parabola), e, sq (squash), rigid (caps squash at 2%: metal, glass), fade (0.05), origin ("50% 100%") }
+  - opts: mass="medium", dy=120, dx=0, e=M[0], sq=M[1], rigid, origin="50% 100%", fade=0.05
 - `kick(p, at, px = 4)` camera kick on a medium / heavy impact (DESIGN.md 7 "Mass objects"): the scene's camera dips px down over 2 f, comes back past rest by a third over 4 f and rests over 6 f. One per impact, never a shake, never for interface. Call it at land()'s contact time; px: medium 2, heavy 4-6. Uses yPercent, so it never fights the camera's own move.
 - `swapName(id, at, dur = 0.36)` swapPlate()'s roll: the old name rises out of the mask as the new one rises in; the old tag (if any) pops out and the new value's tag (swapPlate's kindTo, if any) pops in as the roll lands
 - `flow(s, pts, at, dur, reps)` packet cube travels a sampled path, looping with an even pace
 - `BL(n)` a CSS blur filter value of n px (the explainer transitions blur as they move; motion only, never a resting look)
 - `enter(s, at, o = {})` component entrance (XR.enter): fade + scale 0.95 + rise + blur 12 -> sharp, E.out. For drawn windows, cards, tag rows and readouts that arrive on their word. o = { y (60), s (0.95), d (0.5), blur (12), stagger }
+  - opts: y=60, s=0.95, blur=12, d=0.5, stagger=0
 - `exit(s, at, o = {})` component exit (XR.exit): fade + scale down + blur, E.in, about 40% of an entrance; overlap the next entrance
+  - opts: s=0.95, y=0, blur=12, d=0.2, stagger=0
 - `rows(s, at, o = {})` list rows and small parts (XR.rows): a 16px rise with a light blur, staggered 0.07
 - `blurIn(s, at, o = {})` text or a label blurs in where it stands (XR.blur), no move; stagger 0.067 across several
+  - opts: blur=8, d=0.2, stagger=0.067
 - `bpop(s, at, o = {})` chips, tags, badges, checks (XR.pop) as a blur pop: scale 0.6 -> 1 with a blur, E.out (the reel bans overshoot, so no back.out spring); o = { from (0.6), d (0.32), stagger }
+  - opts: from=0.6, d=0.32, stagger=0
 - `swap(a, b, at)` swap one element for another on the same spot (XR.swap): the old blurs out, the new blurs in 0.08 s later
 - `count(sel, from, to, a, b, o = {})` number roll-up (XR.count): the text of sel counts from -> to over [a, b], en-US separators, tabular figures. o = { dec (0), prefix, suffix, ease (E.outQ) }
+  - opts: prefix="", dec=0, suffix="", ease=E.outQ
 - `paint()`
 - `whipOut(p, at, o = {})` world flip, out side (XR.whipOutScene): the whole scene (its .lift) whips up with a vertical smear: y -300, scaleY 1.6, blur 18, fade, 0.18 s E.in. Call at D - 0.2 and return fade: false; the next scene calls whipIn + flash.
+  - opts: sel="#" + p + "-lift", y=-300
 - `whipIn(p, at, o = {})` world flip, in side (XR.whipInScene): the scene lands from below out of the smear: y 70, scaleY 1.3, blur 12 -> rest, 0.5 s E.out. Call at 0.02 (with flash at 0). o.sel = one element instead of the whole scene.
+  - opts: sel="#" + p + "-lift", y=70, fade, d=0.5
 - `flash(p, at = 0)` the world flip's one-frame mid-grey flash (#8a8a8a over the whole frame; put L.flashLayer(p) in the scene's over)
 - `focusOut(p, at, o = {})` focus pull, out side (XR.focusOut): the scene blurs and grows a touch as it fades (scale 1.06, blur 14, 0.35 s E.in). For a cut between two unrelated pictures in the same world (a 2D scene into a screenshot or 3D).
+  - opts: sel="#" + p + "-lift", s=1.06, blur=14, d=0.35
 - `focusIn(p, at = 0, o = {})` focus pull, in side (XR.focusIn): the next scene comes into focus from scale 0.94 and blur 14, 0.45 s E.out
+  - opts: sel="#" + p + "-lift", s=0.94, blur=14, d=0.45
 - `zoomInto(p, at, pt, o = {})` zoom into an object (the explainer's "going inside a thing"): the scene's .lift scales up about the object (pt = its centre in .lift px) until it fills the frame, blurring and fading out, 0.4 s E.in. The next scene opens with zoomFrom. o = { k (3.2), d (0.4), blur (10) }
+  - opts: k=3.2, blur=10, d=0.4
 - `zoomFrom(p, at = 0, o = {})` the inside emerges: the next scene grows out of the zoom from scale 0.86 and a blur, 0.5 s E.out (call at 0)
+  - opts: s=0.86, blur=10, d=0.5, pt
 
 ## Basics
 
@@ -59,6 +72,7 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 - `path`
 - `r1(n)`
 - `txt(x, y, s, o = {})`
+  - opts: size=30, w=400, fill=T.ink, a="start", ls="0.04em"
 - `label(id, x, y, lines, o = {})`
   - ids: #id (svg g) · starts: visible (static text; use klabel to animate)
 - `lead(id, pts)` leader drawn on with dashoffset; arrowhead pops at the end
@@ -123,6 +137,7 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
   - ids: #id, #id-sub (video), #id-w0..14 (voice), #id-sun (image) · starts: visible
 - `layer(id, ox, oy, z, text, o = {})` version layer: a thin iso sheet at height z with its name ("V1") on the top face. Stack several at rising z for a version history; move whole layers (y) to explode the stack. W 300 x D 200: x ox-173..ox+260, y oy-z-16..oy+250-z.
   - ids: #id (g) · starts: visible
+  - opts: w=300, d=200
 - `slider(id, x, y, w, b)` settings slider (HTML, inside a window): track + lime fill + knob, resting at b (0..1) of width w. sliderAnim moves it from a to b: the knob glides and the fill grows with it.
   - ids: fill #id-f, knob #id-k · starts: visible, resting at b; sliderAnim moves it
 - `sliderAnim(id, w, a, b, at, dur = 0.5)`
@@ -150,6 +165,7 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 - `handoff({ A, B, t0, cut, land, ease = "ramp" })` One object (a morph frame or a real element) travels from screen rect A (scene N) to screen rect B (scene N+1). The whole move is ONE eased curve over T = land - t0 (global seconds); the cut at fraction f splits it: scene N plays seg(ease, 0, f), scene N+1 plays seg(ease, f, 1), so position AND velocity match across the cut. Snap `land` to a music beat so the object settles on the beat.
 - `segEase(h, side)`
 - `carry(sel, h, side, o, at)` a real element carried across the cut (not a morph frame). A/B/M of the handoff are its screen top-left points. o = { lx, ly, lift, cam } for this side: (lx, ly) = its CSS top-left in .lift; cam = the camera state while it moves (the end state on the out side; null on the in side, where the camera starts after the landing). Its screen scale follows the camera: s on the out side, 1 on the in side.
+  - opts: cam, lift, lx, ly
 - `morphCode(id, h, side, at, show)` morph-frame code for one side of a handoff: out = swap the source for the frame at `at`, move A -> M until the cut; in = frame starts at M, lands on B, then swaps for the target (`show`: selector set visible on landing)
 
 ## morph frame: a window outline that changes size and place (DESIGN.md 7 "Morph": parts move, no blob tweening)
@@ -161,14 +177,17 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
   - ids: #id (g) with two paths · starts: hidden (dashoffset 1); draw(q("#id path"), at)
 - `appWinC(id, x, y, w, h, title, inner, o = {})` app window whose chrome + contents sit in one layer (#id-c), so the contents can wipe out and leave the bare outline (the outline is what a morph frame picks up at a match cut). o.attr: extra attributes on the window (e.g. MB()).
   - ids: #id (.win), #id-c (chrome + contents layer) · starts: visible; wipeIn("#id-c", at) / wipeOut("#id-c", at) leaves the bare outline
+  - opts: attr=""
 - `hlTrim(id, x, y, w, h)` highlight box drawn as a trim path (lime 4px with dark edges) around a screenshot region; HTML, place it inside the window
   - ids: #id (svg), paths #id-u (dark edge) and #id-o (lime) · starts: hidden; draw(q("#id path"), at) / untrim(q("#id path"), at)
 - `pulse(id, d, o = {})` data pulse: a short segment running inside a tube's core. Neutral pulses are one `dark` stroke; lime pulses get a dark edge (on 10 under lime 6) like every lime shape. len = fraction of the path.
   - ids: #id (g, data-len) · starts: hidden; run("#id", at, dur, reps, gap)
+  - opts: len=0.14, lime, w=6
 - `kword(w)` one masked word (the unit kin / kout move); the mask is meant to clip, so the layout audit is told so
   - ids: none (.km mask > .kw word) · starts: visible
 - `klabel(id, x, y, lines, o = {})` kinetic label: same type as label() (Inter 400 30px caps, 0.04em, 36px leading), each word in a mask so kin() can rise it. (x, y) is the first baseline, like txt(). a: "start" | "middle" | "end".
   - ids: #id, words .kw inside · starts: visible; kin("#id", at) keeps the words hidden until they rise, kout / L.kspan take them off
+  - opts: a="start"
 - `typed(id, text)` typed value: characters rise in one by one inside a mask (no caret needed); type() / untype() drive it. "--" stays one unit: split apart, the two inline-block hyphens lose their kerning and read as "- -"
   - ids: #id, characters .kw inside · starts: visible; type("#id", at, cps) keeps them hidden until they type in
 - `beatGrid(grids)` music beat grid: beats(bpm, phase) -> snap(t) = the nearest beat to t (global seconds); pass several grids as [[from, bpm, phase], ...] when the bed restarts mid-reel
@@ -206,17 +225,21 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 - `ctaScene(sc, cfg)` cfg: { url, trust: [{ text, kind: "x" | undefined, word }...] (all but the last go on top, the last under the device), device?: (id, ox, oy) => svg (default laptop; false = no device), glyph?: laptop screen glyph fn or a GLYPHS name ("merge" | "fan"), shotH?: crop height of repo-header.png at 2560 wide, mode?: "comment" (default) | "follow", keyword?: the Comment keyword (default: read from the CTA line, Comment "SEND" ...), follow?: the word that starts beat B (default "comment" / "follow") } mode "comment" (DESIGN.md 6.1, the channel's default since FreeLLMAPI): repo window, "Comment KEYWORD" with the lime underline under the keyword, and the cursor clicks Comment -> Commented; no URL plate (the link goes out by DM). mode "follow": the v3 layout, URL plate + "Follow for more useful tools" + Follow -> Following. The last trust item may carry code: ["line", ...] (e.g. the install command): beat A then moves up to make room and a Terminal window under that plate types the lines in while its sentence is spoken.
 - `ctaRects(cfg)` the CTA's layout rects (the same geometry as ctaScene): n1 = the first trust plate (where a match cut lands; use L.ctaRects(reel.cta).n1 as the plan's R rect), pc = the last plate, code = its Terminal (or null), device = { ox, oy } (or null), repo = the repo window. All [x, y, w, h] in the CTA's .lift (lift 0).
 - `ctaCut(sc, reel, o = {})` v4 CTA (DESIGN.md 6.1 "v4 CTA motion"): ctaScene's layout and config (reel.json -> cta), plus a match cut in. o = { inbound: the plan's handoff into this scene (P.inbound("cta")), or null for no cut; cam: P.cam("cta") }. The handoff lands as the first trust plate (its name rises on its word); later plates wipe in on their words; the device slides in and its glyph draws; a Terminal (last item's code) wipes in on that item's word and types. On the comment / follow word everything clears and the Terminal's frame (else the first plate's) grows into the repo window, then "Comment KEYWORD" (mode "comment", the default; no URL) or the URL + "Follow for more useful tools" (mode "follow"), the underline and the button click (ctaMode: cfg.mode, cfg.keyword, cfg.follow). Scene file: module.exports = (L, s, reel) => { const P = require("./_plan.cjs"); return L.ctaCut(s, reel, { inbound: P.inbound("cta"), cam: P.cam("cta") }); };
+  - opts: inbound=null, cam
 - `todoScene(sc)` placeholder for a scene whose file doesn't exist yet (shows up in preview so nothing is forgotten)
 
 ## more objects + motion (Paseo reel)
 
 - `screenWin(id, x, y, w, h, screens, o = {})` screen frame: a bare 2.5px ink outline (no title bar: DESIGN.md 5.7) whose inside is a viewport (#id-v, overflow hidden) holding one or more screens (#sid, absolute, top-left). A screen = { id, src, w, h, x?, y?, inner?, attr? }: inner = extra HTML that moves with it (trim boxes that zoom with the shot); attr = extra attributes (MB() for screens that push). #id-o = a fixed layer over the screens (o.over: trim boxes that don't zoom). The viewport sits in #id-c, so wipeOut("#id-c") leaves the bare outline for a morph frame. Viewport size: (w - 5) x (h - 5).
   - ids: #id (.win), #id-c (wipe layer), #id-v (viewport), #id-o (fixed over layer), each screen #<sid> · starts: visible
+  - opts: attr="", over=""
 - `fitShot(ar, vw, vh, mode = "width")` screen size for a shot of aspect ar in a viewport vw x vh: "width" fills the width (crops the bottom), "cover" fills both
 - `shotBox(id, x, y, w, h, src, o = {})` bare framed shot (a phone screen, a logo tile): .win box (2.5px ink edge) with the image (#id-i) filling it, in #id-c. pad = inset of the image as a fraction of the box (logo tiles; the image keeps its aspect).
   - ids: #id (.win), #id-c (wipe layer), #id-i (img) · starts: visible
+  - opts: pad=0, attr="", inner=""
 - `agentWin(id, x, y, w, h, title, logo, o = {})` agent window: its logo, placeholder rows, a lime progress bar (#id-pf, grows with scaleX); contents in #id-c
   - ids: #id, #id-c, lime bar #id-pf (full width: tween scaleX 0 -> 1) · starts: visible
+  - opts: lx, logo, lines=[0.8, extra=""
 - `rails(id, trunk, branches, nodes)` branch rails: a git graph. trunk = path d, branches = [d, ...] (neutral tubes that draw on, each with a lime twin #id-g<i> that draws over it when changes flow down it), nodes = [[x, y], ...] commit dots #id-n<k> that pop as the trim passes.
   - ids: trunk #id-t, branches #id-b<i>, lime twins #id-g<i>, commit dots #id-n<k> · starts: all visible and drawn; draw() / pop() them in
 - `dimLine(id, x1, x2, y, tick = 20)` dimension line: a measured span with end ticks; the line (#id-l0/l1) trims out from its centre, the ticks (#id-a/b) pop
@@ -238,6 +261,7 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 - `spark(id)` spark: a lime dot with a dark edge (#id-d) and a ping ring (#id-r). It is the implode's seed, and after the cut it rides the front of the trims that grow out of the seed (sdraw), so the first object is drawn by that point. Place it in the same svg as the paths it draws.
   - ids: #id, dot #id-d, ring #id-r · starts: hidden; sparkRun / sdraw / ping show it
 - `sparkRun(id, d, at, dur = 0.5, o = {})` code builders (strings for a scene's anim) the head runs path d from at to at + dur with the same ease as the trim (E.flow by default), then pings and hides
+  - opts: ease="E.flow", ping
 - `ping(id, at, r = 30)` the ring opens round the head's position and fades (one ping, never a loop)
 - `sdraw(head, sel, d, at, dur = 0.5, o = {})` draw a trim (a dtube's group, or any selector of pathLength="1" paths) led by a spark along d
 - `seed(p)` implode to a seed: the whole scene (its .lift) shrinks into one screen point and leaves a lime seed there, which the next scene grows its first line from (point -> line -> object). For a turn in the argument ("but here's the catch"). pt = screen point; lift and cam = this scene's lift and its camera state at the implode.
@@ -254,22 +278,27 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 - `hold(tin, tout, min = 0.6, what = "element")` Each helper here turns a mistake that used to surface only in a snapshot or a check warning into an error at build time, with the fix in the message. hold check for an in/out pair taken from two words: returns tout, or throws when out comes less than min s after in (a label that flashes, or an exit that cuts off its own entrance)
 - `wordCount(lines)`
 - `kspan(sel, n, tin, tout, o = {})` kinetic label in AND out as one call (anim code): the rise must finish, plus o.hold s (default 0.3), before the exit. n = the label's word count, or its lines (as passed to klabel). o = { st (0.05), dur (0.5), hold (0.3), ost (kout stagger) }
+  - opts: st=0.05, dur=0.5, hold=0.3, ost=""
 - `swapPlate(id, x, y, w, from, to, kind, kindTo)` plate whose name rolls from one value to another (DESIGN.md 7 "Value or state swap"); swapName(id, at) runs the roll. Both names share one mask and the longer one sets its width, so neither is clipped. kind = the tag shown with the first value ("none" = no tag); it pops out as the name rolls. kindTo (optional) = the tag the new value gets (e.g. "x" -> "check": CLUTTERED X rolls to CLEAN check); swapName pops it in as the roll lands. plateIn() rises only the first name (the second is marked data-swap-b), so the two never show at once. ids: #id-a (from), #id-b (to), #id-tag, #id-tag2 (kindTo).
   - starts: shows `from` (and its tag); swapName(id, at) rolls it
 - `regionOf(rect, srcW, sw, o = {})` screenshot region: rect [x, y, w, h] in the source image's own pixels (as read off the PNG) -> px in the shot as shown (srcW = the file's width, sw = its shown width from fitShot), and optionally after zoomIn(s, origin) inside its window. Use the result for hlTrim boxes (in the window's fixed over layer when the shot is zoomed).
+  - opts: zoom=1, origin=[0
 - `boundsOf(pts)` shapes for a scene's `boxes` (build-scenes checks them): a rect [x, y, w, h], or a convex outline [[x, y], ...]. boundsOf = the rect round some points; hullOf = their convex outline; isoHull = the silhouette of an iso box make(ox, oy).box(x, y, z, w, d, h), a hexagon: use it for iso objects, whose rects overlap at the corners when the objects themselves don't. isoBounds = that box's rect.
 - `hullOf(pts)`
 - `isoHull(...a)`
 - `isoBounds(...a)`
 - `objBox(kind, ox, oy, s = 1)` footprint of a lib object placed at (ox, oy), for a scene's boxes: objBox(kind, ox, oy, s) -> { hull, rect } (hull = its convex outline, rect = [x, y, w, h]). kinds: laptop (base + open lid), router (body + antenna tips), phone, adapter (board + chip), ethBox, workspace, mediaCard. Saves working iso extents out by hand.
 - `plan(timing, o = {})` cut plan factory: the v4 `_plan.cjs` machinery in one call, so a reel's plan only declares data. timing = script/timing.json. o = { keys: scene keys in order (default: each scene's line id), lift: { key: px } (default 0), camEnd: { key: { s, x, y } } (default { s: 1, y: -6 }: no scale push under STAGE_K; hold-cut sources default { s: 1, y: 0 }), R: { name: [x, y, w, h] } rects in each scene's .lift that the cuts connect, hands: { h1: [from, to, rectA, rectB, t0, land] } rect = an R name or an array; cut = to's start; land snaps to the nearest music beat (o.snap: false keeps it as given), holds: [[from, to], ...] hold cuts: the same frame on both sides, so from's camera must end at rest and both lifts match } Returns { KEYS, start, dur, beat, lift, camEnd, R, H, scr, hand, cam(key, { t0 }), side(key, rect, side), inbound, outbound, report (one row per hand: out / in side, f, issues, fix), table() (that report as text; build-scenes prints it and warns on every hand whose side or f is out of range, with a t0 / land that fits) }.
+  - opts: keys, holds=[, R={, lift={, camEnd={, snap, hands={
 
 ## device objects (Limusic phone frame, AnyPS5 game controller)
 
 - `phoneFrame(id, x, y, w, h, inner = "", o = {})` phone frame (Limusic reel): a flat frontal handset for a drawn app screen. A rounded bezel body (g500, 2.5px ink), two volume buttons on the left and a power button on the right, an inset screen (g900, 2px ink) with a status bar (9:41, punch-hole camera, signal, battery) and a home indicator. `inner` is laid out in a cw x ch design space (default 400 x 580) and scaled to fill the screen's width. (x, y, w, h) = the body; the buttons stand 9px out on both sides, so its box is [x - 9, y, w + 18, h]. o = { bezel (16), radius (screen corner, 40), cw, ch, status (true), home (true), attr (extra attributes on the wrapper) }. The body is the morph-frame source/target rect of a match cut (wipeOut "#id-c", then hide "#id" on the cut).
   - ids: #id (wrapper), #id-c (screen contents layer) · starts: visible; wipeOut("#id-c", at) empties the screen
+  - opts: bezel=16, radius=40, cw=400, ch=580, status, home, attr=""
 - `glowFrame(id, x, y, w, o = {})` glowing screen frame (LarpLess hook, Leonida reel; replaced the front monitor at the user's ask, 2026-11-23): the frame for a beat that puts a real clip or shot on "your screen". A rounded g900 frame (radius 24) round a 16:9 screen, a lime border with a soft glow and a short pulse circling it (kept subtle: the one glow the reel allows). (x, y) = the frame's top-left, w = its width (948 at x 66 fills the field); the screen is inset 10 px. Put the clip in scr inside a div with border-radius 14 + overflow hidden. Returns { svg, scr: the screen rect [x, y, w, h], box: the frame [x, y, w, h], h }. Motion: glowRun(id, t0, dur) in the anim runs the pulse; on a "doesn't work" beat dim it (pulse strokes #id-p0/-p1/-p0g/-p1g and #id-bg to opacity 0, the border #id-b to 0.2).
   - ids: #id (g), border #id-b, glow #id-bg, pulse strokes #id-p0 (tail) #id-p1 (head) + their glows #id-p0g #id-p1g · starts: visible (pulse parked until glowRun)
+  - opts: radius=24, pad=10
 - `glowRun(id, t0, dur)` anim code: the glow frame's pulse circles it at an even pace from lap phase t0 (s) for dur s; a hold cut passes the first scene's length as the second scene's t0, so one pulse runs on across the cut
 - `pad(id, ox, oy, u = 1, marks = "")` game controller (GameNative / AnyPS5 reels), crafted with the Anatomy kit: a bevelled body on two grips, a d-pad, four face buttons, two sticks and a home lamp (one lime lamp, #id-lmp, opacity 0). marks: "ps" = the white DualSense look (white body and grips, black centre, white touchpad, the four PlayStation shapes), "xbox" = the dark body with A B X Y letters, "" = dark and unmarked. 300 (x) x 150 (y), grips to y 205, at u = 1. (ox, oy) = the back corner on the ground; place it by its screen footprint with padAt. Motion: assemble(q(parts), at); light the lamp on its word (tl.to("#id-lmp", { opacity: 1 })).
   - ids: #id (g), parts #id-p0 (body + grips) #id-p1 (d-pad, buttons, marks, lamp) #id-p2 (sticks), lamp #id-lmp · starts: visible
@@ -282,8 +311,11 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
   - ids: #id-p0..13 (puffs), #id-s0..5 (streaks) · starts: hidden; dustAt(id, at) fires it
 - `dustAt(id, at)` anim code: fires dust(id) at contact time at: puffs spread 70-130 px out and up to 40 px, scale 0.6 -> 1.8, fading over 10 f on twos (steps); streaks fly 40 px out over 8 f
 - `dropDust(sel, dustId, tc, o = {})` anim code: a drop with dust (DESIGN.md 7 "Drop dust"): land() timed by its CONTACT frame tc (not its start), with no rebound (e 0), then the dust burst and an optional camera kick on the contact frame. sel starts hidden at its drop position (land sets it at build). o = { mass ("medium"), dy (240), dx (0), sq (by mass: light 0.03, medium 0.03, heavy 0.015), origin ("50% 100%"), p (the scene prefix, for kick), kick (px: 0 = none; medium 2, heavy 4-5) }
+  - opts: dy=240, mass="medium", sq, dx=0, origin="50% 100%", kick, p
 - `frameSwap(outSel, inSel, dustId, at, o = {})` anim code: frame swap (DESIGN.md 7 "Frame swap"): change screenshots by moving the FRAMES, never by sliding the picture inside one frame. outSel (the current screenshot frame) slides out left tilting -7 deg (12 f, E.in) while inSel (the next frame, built at the same rect) comes in from the right tilted +7 deg, straightens (9 f), then drops 40 px and lands flat with no bounce, a dust burst along its base (dust(dustId, its centre x, its bottom y, its width)) and a 3 px kick. at = the word that changes the picture. o = { p (scene prefix, for kick), tilt (7), dx (1150) }
+  - opts: tilt=7, dx=1150, p
 - `frameDrop(sel, dustId, tc, o = {})` anim code: a screenshot container frame drops into place (DESIGN.md 7 "Frame drop"): it falls dy px (300) from above under gravity and lands flat with no bounce, a 1.2% squash, a dust burst along its base and a 4 px kick on the contact frame tc. Build dust(dustId, its centre x, its bottom y, its width x 1.05) after it in the DOM.
+  - opts: dy=300, p, kick=4
 
 ## Drawn app UI (kit/scripts/lib/ui.cjs: `const U = require("../lib/ui.cjs")(L), C = U.C`; DESIGN.md 5.9, kit/InterfaceDesignGuideline.md)
 
@@ -296,11 +328,14 @@ Every drawn app window shows real contents built from these (never placeholder b
 - `R` radii: cards 12, buttons and inputs 8, badges 6 (pills 9999)
 - `box(id, x, y, w, h, style = "", inner = "")` an absolutely placed div (x, y, w, h in the parent's px)
 - `tx(id, x, y, text, o = {})` one line of UI text; o = { fs (24), fw (400), c (mist), mono, w, align, ls, lh, style }
+  - opts: fs=24, fw=400, lh=1.25, c=C.mist, mono, ls, w, align, style=""
 - `hair(c = C.graphite)` the guideline's hairline edge as an inset shadow (no layout cost, no outer shadow)
 - `divider(x, y, w, c = C.graphite)` a 1.5px rule
 - `win(id, x, y, w, h, title, inner, o = {})` app window: obsidian card, 12px radius, smoke hairline (inset), the title row (title null = none). o.bare = no fill or edge (a layer over a growing chrome); o.attr, o.style extra. The title row has class "tbar".
   - ids: #id, #id-c (title row + contents: wipeIn / wipeOut leave the bare card) · starts: visible
+  - opts: attr="", bare, style=""
 - `card(id, x, y, w, h, inner = "", o = {})` a nested card (darker inset surface)
+  - opts: bg=C.carbon, r=R.card, dashed, line=C.fog
 - `chrome(id, r)` a growing card drawn as an svg rounded rect (attr tweens interpolate sub-pixel, so it can grow smoothly)
   - ids: #id (rect) · starts: visible at r
 - `grow(id, A, B, at, dur, ease = "E.inOut")` anim code: a chrome grows from rect A to rect B (pair it with the layer's y and clip-path "inset(... round 12px)")
@@ -310,8 +345,10 @@ Every drawn app window shows real contents built from these (never placeholder b
 - `btn(id, x, y, w, h, text, kind = "ghost", fs = 23)` buttons: "primary" (acid lime, the one action per view), "ghost" (hairline), "white" (pill)
 - `pillW(text, fs = 20, dot = false)` a pill's width for its text (to lay a row of pills out)
 - `pill(id, x, y, text, o = {})` pill: tag chips / sources (o.dot = a colour for a leading dot, o.mono)
+  - opts: fs=20, w, dot, h=38, mono
 - `badgeW(text, fs = 19, col = false)` a badge's width for its text (col = a colour-coded badge with its dot)
 - `badge(id, x, y, text, kind = "neutral", o = {})` badge: status / category (kind: neutral | green | coral | iris | lav)
+  - opts: fs=19, h=34, w
 - `status(id, x, y, kind = "done", s = 28)` status icon: done (green, check), fail (coral, x), todo (hollow), run (iris half)
 - `toggle(x, y, on)` a switch (on = iris track, white knob)
 - `kbd(x, y, text)` a keyboard key (mono)
@@ -321,9 +358,11 @@ Every drawn app window shows real contents built from these (never placeholder b
 - `rrHalves(x, y, w, h, r)` the two halves of a rounded rect from the top-edge centre round to the bottom-edge centre (seeded outlines)
 - `trimPath(id, d, c = C.mist, sw = 1.5)` a path that starts hidden and draws on with draw() (pathLength 1)
 - `booking(id, w, top = 0, o = {})` October 2026 starts on a Thursday (Monday-first grid). w = the frame's width; top = y of its first row. extras: "sms" adds the SMS reminders row (the clone's improvement); "orig" / "yours" add the two features the diff compares (yours draws them dashed: missing). Returns { html, parts (ids, top to bottom), rects, h }.
+  - opts: extras
 - `ccWelcome(id, x, y, w)` Claude Code's welcome box (mark, "Welcome to Claude Code!", /help)
 - `ccInput(id, x, y, w, inner)` Claude Code's prompt: "> " and a mono value (pass L.typed(...) to type it in)
 - `ccLine(id, x, y, verb, arg, o = {})` a tool-call log line: a status icon, the verb, its argument (inner html, e.g. typed)
+  - opts: w=560, sid="", kind="done"
 - `compareFrame(id, x, y, w, h, A, B)` compare slider (a diff view): layers A and B share one card; a divider with a round handle sweeps across it
   - ids: #id (card), #id-a, #id-b (layers), #id-d (divider + handle, moved with x)
 - `slideCompare(id, w, a, b, at, dur)` anim code: the divider sweeps from fraction a to b of the card's width, layer B revealed right of it
@@ -346,6 +385,7 @@ The default for every custom app window: a close, simplified replica of the prod
 - `I` line icons for ico()
 - `win(id, x, y, w, h, title, inner, o = {})` a light app window: white card, 14px radius, hairline, a 56px title row with an icon (o.icon: a path, or o.logo: a CSS background url for the product's icon) and the title on the left and a close cross on the right; title null = none.
   - ids: #id, #id-c (contents: wipeIn / wipeOut leave the bare white card for the morph frame) · starts: visible
+  - opts: attr="", style="", logo, icon=I.file
 - `mframe(id, bg = C.bg, edge = C.edge)` the light morph frame for match cuts between these windows (the lib's five transform-only parts in white + hairline; pass bg / edge to match a dark page or screenshot on the other side of the cut)
   - ids: #id, parts #id-f/-t/-b/-l/-r · starts: zero size; morphCode / mfSet / morph place and move it
 - `bar(id, x, y, w, h, frac, col = C.acc)` a progress bar: rounded track and a fill resting at frac (scaleX, set by sxInit: never a CSS transform)
@@ -353,13 +393,17 @@ The default for every custom app window: a close, simplified replica of the prod
 - `sxInit(p)` anim code, put it first in the anim: every element of the scene built with a --sx custom property starts at that scaleX (set by GSAP, so a later scaleX tween never trips gsap_css_transform_conflict)
 - `badgeW(s, fs = 19)` a badge's width for its text
 - `badge(id, x, y, s, kind = "neutral", o = {})` a badge chip: kind green ("Resumable", "Connected"), acc ("HDR", "New"), orange ("Paused"), neutral; o.check = a leading check
+  - opts: fs=19, w, check, h=34
 - `chipW(s, fs = 19)` a chip's width for its text
 - `chip(x, y, s, o = {})` an outlined chip (tags, skills, filters); o = { id, w, h, fs, c, edge, bg }
+  - opts: id="", w, fs=19, h=36, edge=C.edge, bg, c=C.body
 - `TAGC` the tag colours (from /explainer-reel's token chips): pass a name or a hex to tag()
 - `tagW(s, fs = 21)` a tag's width for its text (mono, 21px)
 - `tag(id, x, y, s, col = "grey", o = {})` a colour-coded tag (Prism reel, the /explainer-reel token chip): a 2px outline in its colour, the same colour tinted as the fill (o.tint %, 13 default; 30 = the selected one, e.g. "8K HDR" among 1080p / 4K), ink text in the mono face at 590. One colour per item (youtube red, vimeo cyan, twitch violet, soundcloud orange), grey for plain values. Use it for sites, sources, formats, qualities, file types and model names in a drawn UI.
   - ids: #id · starts: visible (pop it in on its word)
+  - opts: fs=21, h=40, w, tint=13
 - `tagRow(id, x, y, items, o = {})` a row of tags, 10px apart: items = [[text, colour, { id, tint }], ...]; ids default to `${id}-0..n`. Returns { html, w, ids } (ids for pop(), in order: pop them one by one as the line names them, or 0.12-0.3 s apart)
+  - opts: fs, gap=10, h=40
 - `tile(x, y, d = I.file, s = 52)` an icon tile in front of a row (a file, an app): rounded soft square with a line icon
 - `btn(id, x, y, w, h, text, kind = "primary", fs = 22, icon)` buttons: "primary" (the product's accent, white text, the one primary action per view) or "ghost" (hairline); icon = a path from I
 - `toggle(id, x, y)` a switch drawn off and on as two layers, so a click flips it with tl.set
@@ -367,6 +411,7 @@ The default for every custom app window: a close, simplified replica of the prod
 - `okDot(id, x, y, s = 26)` a green status check (done); ids: #id · starts: visible (pop it in)
 - `swapTxt(id, x, y, vals, o = {})` a text that swaps between values on a click or a word (each its own span, swapped with tl.set)
   - ids: #id, #id-v0..n · starts: shows vals[0]
+  - opts: w=240, fs=24, style=""
 - `cursorSvg(id)` the pointer (the kit's POINTER) and a ripple ring in the accent that opens where it clicks; place both in .lift
   - ids: #id (cursor svg, moved with x / y from left/top 0), #id-rp (ripple ring) · starts: hidden; clicks() drives them
 - `clicks(id, from, pts, out)` anim code: the cursor fades in near the first point, glides from `from` and clicks each point [x, y, at] (the tip lands just before at, presses at at, the ripple opens). A point [x, y, at, "drag", x2, dur] presses at (x, y), drags to x2 over dur (move the dragged handle with the same ease, E.inOut, from at + 0.08) and releases, no ripple. out = the time it fades out (optional). Leave 0.2 s between one drag's release and the next point's press.
@@ -383,46 +428,65 @@ Only for a reel whose direction brief says `Render tier: lit`. Hero objects lit 
 - `face(m, b = 2)` the CSS for one lit face of a material: its fill plus the rim pair as inset lines b px wide (default 2)
 - `contact(id, w, h, kind, o = {})` contact with the ground (DESIGN.md 5.10 "Contact"), for a w x h object whose box starts at 0,0 of its wrapper: "page" = one soft drop shadow down-right (white diagram page) · "studio" = a tight contact shadow under it plus a wider, fainter one down-right (white studio) · "dark" = a soft pool of the object's own colour on a dark floor (o.pool = the colour; no shadow on a dark page) · "none". The shadow is always offset AWAY from the key.
   - ids: #id-s (the shadow / pool layer; tween its opacity and scale as the object lifts or lands)
+  - opts: r=10, pool="#ffffff"
 - `slab(id, x, y, w, h, m, inner = "", o = {})` a lit slab: a frontal bevelled plate, block, lid or device body made of one material, with thickness, a rim pair, its contact with the ground and (on a glossy face) a sheen band ready to cross it. `inner` = its parts in the slab's own px (screws, vents, a window, an lcd, another slab). o = { r (corner radius 10), bevel (rim width 2), depth (thickness px shown under the face: 0), ground ("page" | "studio" | "dark" | "none": "none"), pool (colour for a dark ground's pool), sheen (true on glossy materials), attr, style }.
   - ids: #id (wrapper: move / land this), #id-f (face), #id-sh (sheen band), #id-s (contact) · starts: visible, sheen parked
+  - opts: r=10, depth=0, sheen=k.glossy, attr="", style="", ground="none", pool, bevel=2
 - `band(id, w, h)` the sheen band itself (slab, phone and coin add it; add it by hand inside any overflow:hidden glossy face of w x h)
   - ids: #id-sh · starts: hidden (opacity 0); sheen(id, at) sends it across once
 - `sheen(id, at, o = {})` anim code: the sheen (DESIGN.md 7 "Sheen"): one band of light crosses a glossy face left to right in 8 f, once. Fire it 2-6 f after the object settles or on the word that names it; one object at a time; a rationed accent (`sheen` rows in the direction's hit list). o = { dur (0.27), w (the face width when the id was not built here) }
+  - opts: w, dur=0.27
 - `screw(x, y, r = 7)` a screw head: a small steel disc with a slot, lit from the upper-left
 - `screws4(w, h, m = 18, r = 7)` the four corner screws of a w x h plate, inset by m px
 - `vents(x, y, w, h, n = 8)` a vent grille: n dark slots in a w x h area, each with a lit lower lip
 - `recess(id, x, y, w, h, inner = "", o = {})` a recess (a window, a slot, a screen well): a dark inset with an inner shadow under its top-left lip
   - ids: #id (when given) · starts: visible
+  - opts: r=6, bg
 - `engrave(x, y, text, o = {})` small caps marked on an object (a part name, IN / OUT, a serial): light print with a dark upper edge on a dark material (the default), dark print with a light lower edge on a light one (o.on = "light"). Both pass the contrast check at 15 px; never use a mid-grey "engraved" tone, it fails it.
+  - opts: size=15, c, on
 - `lcd(id, x, y, w, h, text, col = T.lime, o = {})` a lit display (digits, a status word): an emissive readout in its own colour inside a recess. It is a practical light: the one saturated thing on the object. ids: #id (the text) · starts: visible (tween its text with count / swap)
+  - opts: align="center", pad=12, size=h * 0.56, r=5
 - `lamp(id, x, y, r = 7, col = T.lime, o = {})` a status lamp: a dark well with a coloured cap that lights (lampOn) with a small glow
   - ids: #id (the lit cap) · starts: off (opacity 0) unless o.on
+  - opts: on
 - `lampOn(id, at)` anim code: a lamp (or any practical light built hidden) comes on over 4 f
 - `lampOff(id, at)` anim code: a lamp goes out over 6 f (the old subject's light leaves as the new one arrives)
 - `coin(id, cx, cy, r, o = {})` a coin, token or badge seen from the front: a metal rim, a coloured enamel face with an embossed mark, and a thickness crescent under it. o = { col (face colour: its identity colour), rim ("gold" | "steel" | a material), mark (html or an svg string centred in the face; dark `on` ink on a light or mid face, white only on a face dark enough for 3:1), t (thickness px: r * 0.16), ground, pool }. turn(id, at) stands it on its edge and turns it to face. Use it for whatever THIS reel counts (a token, a credit, a star, a file disc).
   - ids: #id (wrapper), #id-d (disc), #id-e (edge), #id-sh (sheen), #id-s (contact) · starts: visible, facing
+  - opts: rim="gold", col="#f2b632", t=r * 0.16, attr="", ground="none", pool=o.col, mark=""
 - `turn(id, at, o = {})` anim code: the turn (DESIGN.md 7 "Turn"): a coin stands on its edge and turns to face the camera over dur (0.4 s = 12 f): the disc opens as the cosine of the angle while its edge slides in from the side as the sine, so the thickness is seen on the way round. One turn per hero object, on the word that needs it. o = { dur, dir (1 = edge shows on the right, -1 left), back (true: face -> edge-on instead, for an exit) }
+  - opts: dur=0.4, dir=1, back
 - `cyl(id, x, y, w, h, col, inner = "", o = {})` a cylinder bar standing on the floor at (x, y + h): cylindrical shading (a highlight strip 30% from the left, falling off to both sides), an elliptical cap one step lighter, a contact ellipse at its base. col = the identity colour of what it counts, or a material name. `inner` = segment marks or the counted objects, in the body's px (the body clips them). o = { ry (cap half-height: w * 0.14), frac (resting height 0..1: 1), ground, label }
   - ids: #id (wrapper), #id-b (tube: growCyl slides it), #id-c (cap), #id-s (contact) · starts: at o.frac
+  - opts: ry=w * 0.14, frac=1, attr="", ground
 - `growCyl(id, at, f0, f1, dur = 0.6)` anim code: a cylinder bar grows from f0 to f1 of its full height over dur (count its number on twos beside it)
 - `bar(id, x, y, w, h, col, o = {})` a flat glossy bar (a horizontal comparison bar): a rounded track with a fill in the subject's identity colour, a lighter band along the fill's top third, and the rim pair. The fill rests at scaleX 0 until growBar.
   - ids: #id (track), #id-f (fill: scaleX from the left) · starts: empty
+  - opts: attr="", r=h * 0.22, track
 - `growBar(id, at, frac, dur = 0.6)` anim code: a flat bar's fill grows to frac of its track over dur
 - `word3d(id, x, y, text, o = {})` extruded type as an object (a hero number or one word made of the reel's hero material): a bevelled face whose extrusion runs down-right, away from the key (stacked drop-shadows, so it is one text node with a real colour for the contrast check). Use once, for the result ([big word]). o = { size (150), mat ("gold"), col (the face's solid colour: "#f3d04f"), sideCol (the extrusion: "#5c430b"), depth (size * 0.06) }
   - ids: #id · starts: visible
+  - opts: mat="gold", size=150, depth, sideCol="#5c430b", attr="", col="#f3d04f"
 - `phone(id, x, y, w, inner = "", o = {})` a handset seen from the front: black glass body with a rim pair, rounded corners, the island, a real status bar and home bar, a LIGHT screen for the product's own UI (build `inner` with light.cjs in a cw x ch design space, default 390 x 844; it is scaled to the screen), its contact with the ground and a sheen band over the screen. (x, y, w) place the body; its height follows cw : ch. It is a mass object (light, glass): land it, never fade it in. o = { cw, ch, ground ("page"), bg (screen colour "#ffffff"), status (true), attr }
   - ids: #id (wrapper), #id-c (screen contents), #id-sh (sheen), #id-s (contact) · starts: visible
+  - opts: cw=390, ch=844, status, attr="", ground="page", pool, bg="#ffffff"
 - `touch(id, x, y, r = 30)` a touch mark on a phone screen (in the screen's cw x ch design px, inside phone()'s inner): the grey circle a tap leaves. ids: #id · starts: hidden; touchAt fires it
 - `touchAt(id, at)` anim code: a tap: the touch circle presses in (2 f), holds 3 f and lets go while it spreads (6 f). The control under it changes state on the press frame `at` (micro-interactions: the target answers on the press)
 - `ground(id, kind, o = {})` a full-frame ground layer for a scene (put it FIRST in the scene's html; pass the scene's lift). Kinds: "dark" the default page with a soft lift behind the subject at (cx, cy), so the frame has a centre "haze" the hook ground: a haze in the hero's colour (o.col) behind it and a glossy floor line at o.floor "page" the light diagram world: off-white with the grid, for "how it normally works" scenes "studio" the light object world: a studio sweep (wall, soft horizon at o.floor, floor a touch darker) Light grounds fill the WHOLE frame, under the captions too: the scene must return capLight (true, or the spans in scene seconds while the light ground is up) so the captions turn to dark ink over it (build-scenes checks). They cover the frame chrome's scene bars while they are up. Use M.INK for labels and leaders on them. o = { lift (the scene's lift: 0), cx (540), cy (700), col, floor (the horizon / floor y in .lift coords: 980), hidden, bg (a light ground's own colour, from the brief's ground plan) }
   - ids: #id · starts: visible, or hidden (opacity 0) with o.hidden for groundSwitch
+  - opts: lift=0, cx=540, cy=700, floor=980, hidden, col=T.lime, bg="#f6f6f3"
 - `groundSwitch(toId, at, o = {})` anim code: the ground switch (DESIGN.md 7 "Ground switch"): the world changes under a subject that holds its place and look. toId (built with o.hidden, above fromId in the html, below the subject) comes up through mid-grey in 4 f; fire it on the first word of the sentence that changes mode, and blur the old world's props out over the same frames (dim / blurOut). Never switch grounds with nothing carried across.
+  - opts: dur=0.13
 - `groundOut(id, at, o = {})` anim code: a ground leaves (back to the dark page) over 4 f
+  - opts: dur=0.13
 - `halo(id, x, y, w, h, col)` a soft halo of an identity colour BEHIND an object on a dark ground (w x h box at x, y): small and quiet (blur 22 px, 30%). Dark grounds only: on a light ground the pointer is a shadow and a colour fill.
   - ids: #id · starts: hidden; lampOn(id, at) lights it, lampOff clears it
 - `dim(sel, at, o = {})` anim code: everything that is NOT the subject sits back: to 45% and a 6 px blur over 8 f (a rack focus when the new subject arrives in front). sel = the group(s) to send back. o = { to (0.45), blur (6), dur (0.27) }
+  - opts: to=0.45, blur=6, dur=0.27
 - `undim(sel, at, o = {})` anim code: a dimmed group comes back sharp and full (it is the subject again)
+  - opts: dur=0.27
 - `mirror(html, x, y, w, h, o = {})` a mirrored reflection of a static object on a glossy dark floor (DESIGN.md 5.10 "Contact"): a flipped copy of its html under its base (x, y, w, h = the object's box), 30% strong, gone within `fade` px (default 0.9 x h). The copy has its ids stripped, so it does not follow tweens on the original's children: use it for an object that holds (the hook hero, the poster frame). Wrap it and the object in one group to move them together.
+  - opts: gap=6, fade=h * 0.9, a=0.3
 
 ## CSS classes (the scene shell's stylesheet, usable in any scene's html)
 

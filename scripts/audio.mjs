@@ -41,5 +41,43 @@ if (voice) {
 for (const [name, cmd, args] of steps) {
   console.log(`\n══ ${name}`);
   run(cmd, args, { cwd: dir });
+  if (name === "voice") compareVoice();
+}
+
+// Your own recording: does it say what lines.json says? (Script.txt is reused between reels and can be stale; the
+// voice wins.) Printed here so nobody has to dump the transcript by hand.
+function compareVoice() {
+  const tj = path.join(dir, "assets/audio/transcript.json"), lj = path.join(dir, "script/lines.json");
+  if (!fs.existsSync(tj) || !fs.existsSync(lj)) return;
+  const norm = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const T = JSON.parse(fs.readFileSync(tj, "utf8")), tw = (T.words || T).map((w) => w.text || w.word);
+  const sw = JSON.parse(fs.readFileSync(lj, "utf8")).flatMap((l) => l.text.split(/\s+/));
+  const A = sw.map(norm).filter(Boolean), B = tw.map(norm).filter(Boolean);
+  console.log("\n══ voice vs script");
+  if (A.join("") === B.join("")) { console.log("✓ the voice matches lines.json word for word"); return; }
+  // word-level diff (LCS), shown as script -> voice runs
+  const m = A.length, n = B.length, L = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
+  for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0, ds = [], dv = [];
+  // number spelling = the run differs only in digits / number words ("twelve" vs "12"); any other word is a real change
+  const NUMW = /^(\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|and|k)$/;
+  const rest = (ws) => ws.filter((w) => !NUMW.test(w)).join("");
+  const flush = () => {
+    if ((ds.length || dv.length) && ds.join("") !== dv.join("")) {
+      const num = /\d/.test(ds.join("") + dv.join("")) && rest(ds) === rest(dv);
+      out.push(`${num ? "  (number spelling, fine)" : ""}  script "${ds.join(" ")}" -> voice "${dv.join(" ")}"`);
+    }
+    ds = []; dv = [];
+  };
+  while (i < m || j < n) {
+    if (i < m && j < n && A[i] === B[j]) { flush(); i++; j++; }
+    else if (j < n && (i >= m || L[i][j + 1] >= L[i + 1][j])) dv.push(B[j++]);
+    else ds.push(A[i++]);
+  }
+  flush();
+  const real = out.filter((x) => !/number spelling/.test(x)).length;
+  if (!out.length) { console.log("✓ the voice matches lines.json (only split words differ)"); return; }
+  console.log(real ? `! ${real} wording difference(s): the voice wins: fix lines.json, then --from align` : "✓ the voice matches lines.json (only number spelling differs; align.mjs resolves it)");
+  console.log(out.slice(0, 15).join("\n"));
 }
 console.log(`\nnext: read script/cues.md (word times) and API.md (kit helpers), write scripts/scenes/_plan.cjs (a call to L.plan; API.md "plan"), write scripts/scenes/NN-<id>.cjs per scene, then node "${path.join(HERE, "verify.mjs")}" "${dir}"`);

@@ -5,6 +5,30 @@ The output must match `references/golden/` (the v3 frames) in look, pace and sou
 
 In the commands below, `S=~/.claude/skills/repo-reel/scripts` and `P=<videosDir>/<slug>` (the path `scaffold.mjs` prints).
 
+## Checklist (one page: run this, open a section only when a step needs its detail)
+
+Each phase works only from files on disk, so each can start in a fresh session (the user usually stops between them).
+Read the rest of this file by section (`Read` with offset; the headings are listed by `grep -n "^## " WORKFLOW.md`), never whole.
+
+**Phase A · setup + assets** (then stop if the user said so)
+1. `node $S/setup.mjs --quick [--voice]`: fixes a stale API.md itself; stop on any other failure (§0).
+2. `node $S/scaffold.mjs <url> --slug <NN><name> && node $S/intake.mjs $P` (§1).
+3. `node $S/lines.mjs $P <Script.txt> --ids hook,twist,meet,…,cta`: lines.json + reel.json cta.keyword, no retyping (§2).
+4. `node $S/audio.mjs $P --voice <file>` (or no flag for Kokoro): prints voice vs script; the voice wins (§3).
+5. Pick caption keywords from `script/cues.md`, write them into reel.json once, `audio.mjs $P --from captions` (§3).
+6. `node $S/capture.mjs $P --site <url>`: repo shots + the whole site with gridded peeks (§4.1, 4.2).
+7. `node $S/logos.mjs $P <name=slug:variant …> --ui <icons>` (§4.3). MCPs only for what these can't do.
+8. One `research/crops.json`, `node $S/crop.mjs $P research/crops.json --clean --sheet`, Read the sheet once (§4.2).
+9. Delete `research/_peek*`, give the inventory table (§4.4).
+
+**Phase B · direction** (/reel-direction writes `direction.md`; its `hits.mjs --fix --write` makes `script/hits.json`)
+
+**Phase C · build** (fresh session: read `direction.md`, `script/cues.md`, `kit/PATTERNS.md`; look up helpers with `node $S/api.mjs --show a,b,c`)
+10. Storyboard only if the user wants it (§5).
+11. Write `_plan.cjs` and the shared modules for every carried object first, then the scenes, `node scripts/build-scenes.cjs` every scene or two (§6, PATTERNS.md §0).
+12. `node $S/verify.mjs $P --dense --cuts --small` once; fix; re-check only changed scenes with `--scenes 06 --dense --small` (§7).
+13. Log every deviation in `direction-deviations.md`, start the preview, give the URL; never render (§8).
+
 ---
 
 ## 0. Setup and fixed resources (run `setup.mjs` first, never auto-download)
@@ -53,12 +77,13 @@ node $S/intake.mjs $P                             # → research/repo.json, READ
 - `intake` uses `gh api` (no browser). `images.json` = `{screenshots, stackLogos}`, with badges removed and relative paths resolved to raw URLs.
 
 Then the judgement part:
-1. Use **Chrome DevTools MCP** to see what the tool *looks like*: `new_page https://github.com/<owner>/<repo>` (plus the homepage or docs if there is one), `take_snapshot`, scroll the README and note which images show the **real product UI**. These become the "meet" screenshot.
+1. See what the tool *looks like* from `capture.mjs` (step 4): `research/_peek-images.jpg` (every README image on one sheet) and the site peeks; note which images show the **real product UI**. These become the "meet" screenshot. No browser MCP for this.
 2. Read the README (and the site) for what the scenes draw: real names, numbers, buttons and states. Don't write `research/facts.md`: the script comes from /repo-script, which already checked every claim against the repo, and no scene reads the file (`intake` still leaves an empty skeleton).
 
 ## 2. The given script → `script/lines.json`
 
 The user always hands over the finished script (from /repo-script; usually `Script.txt`). /repo-reel never writes or rewrites the narration, and there is no script approval gate: script changes go back to /repo-script.
+**Run `node $S/lines.mjs $P <Script.txt> --ids hook,twist,meet,…,cta`.** It drops `[Hook]` labels, straightens quotes, splits one line per sentence (`--split para` for one per paragraph), names them with your `--ids` (it lists the lines and fails if the count is off), writes `script/lines.json` and sets `reel.json` → `cta.keyword` from the `Comment "KEYWORD"` line. The rules below are what it does, and what to fix by hand if a sentence should be split differently.
 1. Read the script file. If the user gave a voice file too, its words win over the file (`Script.txt` is reused between reels and can still hold the previous one): `transcribe.mjs` fails when the word count is more than 15% off. When it fails, or the transcript clearly differs, build from the voice's words, spelled the way the repo spells them, and tell the user.
 2. Write `script/lines.json` (`[{id, text}]`, the script's text exactly, one entry per sentence or clause that gets its own scene; drop `[Hook]`-style labels; ids are short lowercase words like `hook`, `twist`, `meet`, `cta`). Use straight quotes (`"`), not curly ones, around the CTA keyword.
 3. The CTA line is `Comment "{KEYWORD}" and I'll DM you the GitHub repo link!`: `reel.json` → `cta` stays `{ "trust": [], "device": false }` (the scaffold default) and the CTA frame shows "Comment KEYWORD" and a Comment → Commented click, with the keyword read from that line (DESIGN.md 6.1). Only if the CTA line names trust points, set `cta.trust` to them. Each `word` must appear in the CTA line; the last item sits under the device:
@@ -88,7 +113,9 @@ What each step does (each one can also be run alone as `node $S/<step>.mjs $P` o
 
 (v3 lags the voice by about 0.3 s by accident; new reels lead by 0.1 s. Expect scene starts a few tenths earlier than v3 for the same lines.)
 
-## 4. Visual assets: repo, product website, logos (Chrome DevTools MCP) **[script: `crop.mjs` for post-processing]**
+## 4. Visual assets: repo, product website, logos **[script: `capture.mjs`, `logos.mjs`, `crop.mjs`]**
+
+**Scripts first, in this order, with no MCP:** `capture.mjs $P --site <url>` (repo shots + the whole product site with gridded peeks, 4.1 and 4.2), `logos.mjs $P <specs> --ui <icons>` (4.3), then one `crops.json` and `crop.mjs $P research/crops.json --clean --sheet`. Chrome DevTools MCP is only for what a script can't do (a tab to click, a tilted 3D mock-up to flatten, an element under 420 CSS px that needs DPR 4); don't load or try it first. Collect the site crops at setup as before: the user looks at them and decides what to use.
 
 Run this right after the narration (step 3): the script's lines and their timings tell you which beats need which picture. Capture what the script's visual ideas need. That's always **`repo-header.png`** (the CTA needs it; `check` fails without it). **Product images and screenshots can be used in any beat wherever they help**: real UI, diagrams or images from the README or docs, demo frames, starter kits or example outputs. Use as many as the reel needs, as long as each one shows something real and the frame stays readable. Files the user drops in `$P/assets/shots/` count too; use them as they are.
 
@@ -129,6 +156,8 @@ Where things go: `assets/shots/` (repo header, README images as `_src-<name>.png
 
 ### 4.2 Product website
 
+**Run `node $S/capture.mjs $P --only site --site <url>`** (or add `--site <url>` to the 4.1 run). It scrolls the whole page so lazy content loads, makes sticky/fixed elements static, hides the scrollbar, takes `assets/shots/site/_raw-full.png` (1280 CSS px at DPR 2, dark) and writes `research/_peek-site-1.jpg`, `-2`, … (one 2400-source-px band each, with a 100 px grid labelled in source px). Read the bands, write every crop into one `research/crops.json` (`W:H:X:Y` straight off the grid, about 8 px of padding), run `node $S/crop.mjs $P research/crops.json --clean --sheet`, and Read `research/_peek-crops.jpg` once. Re-crop only the broken ones with a spec of just those (the sheet then shows just those). The MCP steps below are the fallback for tabbed, tilted or tiny mock-ups.
+
 Most tools have a site (the repo's `homepage` in `repo.json`, or the README's first link) whose live UI mock-ups are sharper and richer than the README images. If the user already has it open in Chrome, `list_pages` and reuse that page instead of opening a new one.
 
 1. **Survey before capturing.** `emulate` `1280x1400x2`, dark. Scroll section by section, taking low-quality viewport previews (`format: "jpeg", quality: 50`, no file), and list each section with the beat it could serve. Keep real product UI: app mock-ups, tabbed demos, phone screens, terminal/CLI panels, before/after outputs. Skip text-and-icon cards (draw those in the reel's own style instead), testimonials, pricing and sponsor rows unless the script uses them.
@@ -137,10 +166,12 @@ Most tools have a site (the repo's `homepage` in `repo.json`, or the README's fi
 4. **Flatten 3D mock-ups.** UI must be flat and frontal (DESIGN.md 5.1/5.7), but sites often tilt side devices with `perspective`/`matrix3d`. In `evaluate_script`, set `transform` and `perspective` to `none` on the tilted element and its parents, then spread the devices apart with `translateX(±N px)` so none overlap. Read back `getComputedStyle(e).transform` to confirm; a leftover `matrix3d` with only a small translate is fine.
 5. **Small elements get a higher DPR.** Anything under 420 CSS px wide (a single phone) is too small at DPR 2: re-`emulate` at `1280x1400x4`. Page edits like the flattening survive the re-emulate; check with the same read-back. Return to DPR 2 afterwards.
 6. **Crop from measured coordinates, never by eye.** Get the rect with `getBoundingClientRect()` in `evaluate_script`; crop = rect × DPR, plus about 4 CSS px of padding so device frames and panel borders stay whole. `out` may be a subfolder (`"out": "site/phone-chat.png"`). Write all crops into one spec and run `crop.mjs --clean` **once, at the end**, because `--clean` deletes every `_raw-*`.
-7. **Look at every result.** `ffmpeg … hstack` the crops into a small `research/_peek.jpg`, `Read` it, and check: nothing cut off, frontal, sharp, no nav or scrollbar. Then delete the peek.
+7. **Look at every result.** `crop.mjs … --sheet` puts every crop on one labelled `research/_peek-crops.jpg` (never hand-build an ffmpeg stack); `Read` it, and check: nothing cut off, frontal, sharp, no nav or scrollbar. Then delete the peek.
 8. A screenshot shows the real product; it doesn't prove a claim on its own. Show it where the narration names what it shows.
 
-### 4.3 Logos and icons (thesvg MCP first)
+### 4.3 Logos and icons (`logos.mjs` first)
+
+**Run `node $S/logos.mjs $P vscode=visual-studio-code zed rust:mono … --ui palette,folder,search`** (spec = `[name=]slug[:variant]`). It fetches each mark from thesvg's CDN into `assets/logos/`, falls back across variants when one 404s, writes `<name>-ink.svg` for one-colour marks, fetches UI icons (outline look) into `assets/icons/`, copies the repo's own icon to `assets/logos/<repo>-icon.png` and prints every file's colours (the repo icon's dominant colour is the identity-colour candidate). Use the thesvg MCP below only to find a slug that `logos.mjs` reports missing (`search_icons`), then re-run `logos.mjs` with it: `get_icon` pastes the whole SVG into the context, the script doesn't.
 
 **Brand icons, UI icons and their SVG variants come from the thesvg MCP (`mcp__thesvg__*`, configured in the reel repo's `.mcp.json`), never hand-drawn.** Draw an icon yourself only when the MCP has nothing that fits, and say so in the inventory (4.4).
 - **Brand icons** (every product, tool, platform or company named in the narration or shown in a scene: the meet beat, logo tiles, "works with" rows, agent windows, the replica UI's title-row logo): `search_icons { query }` → `list_variants { slug }` → `get_icon { slug, variant }`. Pick `default` (the original colours) for the product's own mark and `mono` when it will be inked; check the name and categories in the search result so a namesake isn't picked.
@@ -291,11 +322,13 @@ All of them take the project dir as the first argument (except `setup` and `scaf
 | `plan.mjs [--force]` | The `_plan.cjs` stub (a call to `L.plan`); never overwrites without `--force` | `timing.json` → `scripts/scenes/_plan.cjs` |
 | `voice.mjs <file> [--tighten]` | Your own recording instead of Kokoro: copy, (`--tighten`: pauses cut to 0.18 s in the same pass,) the same loudnorm, transcribe, align twice (line spans from the words), `narration.json` `source: user` | recording → `narration.wav`, `narration.json`, `words.json` |
 | `audio.mjs [--from step] [--voice file] [--tighten] [--tts]` | Runs tts → transcribe → align → timing → captions → assemble in order (`--voice`: `voice.mjs` replaces tts → transcribe → align, `--tighten` cuts its pauses in the same loudnorm pass; plan is no longer a step; a user-voice project is never re-voiced by Kokoro unless `--tts`) | `lines.json` (+ recording) → assembled project |
-| `capture.mjs [--with tall,card] [--only …] [--blur W:H:X:Y] [--tall px]` | Every GitHub capture in headless Chrome (`_cdp.mjs`, no MCP): repo header, README 9:16, README images + a labelled sheet; the tall README and blurred social card only with `--with`; prints an inventory and the tall shot's headings | `reel.json`, `images.json` → `assets/shots/*`, `renders/*-readme-9x16.png` |
+| `capture.mjs [--with tall,card] [--only …] [--site url] [--blur W:H:X:Y] [--tall px]` | Every GitHub capture in headless Chrome (`_cdp.mjs`, no MCP): repo header, README 9:16, README images + a labelled sheet; the tall README and blurred social card only with `--with`; prints an inventory and the tall shot's headings | `reel.json`, `images.json` → `assets/shots/*`, `renders/*-readme-9x16.png` |
 | `peek.mjs <image> [--grid] [--crop] [--w]` | A pink grid labelled in the image's own px, for reading regions in one look | image → `research/_peek-<name>.jpg` |
-| `crop.mjs <spec> [--clean]` | Bounds-checked ffmpeg crops, size report | `_raw-*.png` → `assets/shots/*.png` (subfolders like `site/` allowed) |
+| `lines.mjs <Script.txt> [--ids a,b,…] [--split sentence\|para]` | The given script → `lines.json` (labels dropped, quotes straightened, one line per sentence), `reel.json` → `cta.keyword` from the CTA line | `Script.txt` → `script/lines.json` |
+| `logos.mjs <name=slug:variant …> [--ui icons] [--ink #hex]` | thesvg CDN logos with variant fallback, ink copies of one-colour marks, UI icons, the repo icon copied; prints each file's colours | → `assets/logos/`, `assets/icons/` |
+| `crop.mjs <spec> [--clean] [--sheet]` | Bounds-checked ffmpeg crops, size report; `--sheet`: one labelled check sheet `research/_peek-crops.jpg` | `_raw-*.png` → `assets/shots/*.png` (subfolders like `site/` allowed) |
 | `verify.mjs [--dense] [--cuts] [--review] [--scenes a,b] [--small] [--infos] [--allow-sparse-open]` | `build-scenes` (+ id and box checks) → `check --strict --json` with a compact report → frame-0 check (≥ 1.5% of the field drawn at 0.5 s) → snapshots only when asked (`--dense`: a frame every 0.6 s, one sheet per scene; `--cuts`: one row of frames across every cut; `--review`: scene midpoints; `--scenes`: only those scenes). `--no-snap` is still accepted (the default now) | project → pass/fail (+ `snaps/dense/<scene-id>.jpg`, `snaps/cuts/NN-NN.jpg`, `snaps/review/`) |
-| `api.mjs [--check]` | Regenerates `kit/API.md` from the kit lib's comments (`--check`: fails when it's stale; `setup.mjs` runs that) | kit lib → `kit/API.md` |
+| `api.mjs [--check] [--show a,b [--src]]` | Regenerates `kit/API.md` from the kit lib's comments, with each builder's `opts:` (`--check`: fails when it's stale; `setup.mjs` regenerates it then); `--show` prints just the named entries (opts, ids, `--src` their source) | kit lib → `kit/API.md` |
 | `render.mjs [--quality q]` | Render + ffprobe/ebur128 checks | project → `renders/<slug>.mp4` |
 
 In the project (from the kit): `API.md` (the lib reference), `scripts/build-scenes.cjs` (driver; also writes `compositions/bg.html` with the frame chrome, and runs the duplicate-id and box checks), `scripts/lib/reel-lib.cjs` (v3 objects plus the v4 motion layer; the v3 helpers now use the `E` eases and a settling camera, so output is no longer byte-identical to v3's generator), `scripts/scenes/_cta.cjs` (fixed CTA).

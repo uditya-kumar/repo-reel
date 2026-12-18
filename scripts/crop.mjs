@@ -1,10 +1,13 @@
 // Step 8. Crop raw 2560 px-wide Chrome DevTools screenshots into scene-ready shots.
-// Usage: node crop.mjs <projectDir> <spec.json> [--clean]
+// Usage: node crop.mjs <projectDir> <spec.json> [--clean] [--sheet]
+// --sheet: one labelled check sheet of every crop in the spec, research/_peek-crops.jpg (read it to check the edges;
+// no hand-built ffmpeg stacks). Re-run with a spec of only the crops you fix; the sheet then shows just those.
 // spec: [{ "in": "_raw-readme.png", "out": "repo-header.png", "crop": "2560:1300:0:0" }]  (crop = W:H:X:Y, ffmpeg)
 // Paths are relative to assets/shots/. --clean deletes the _raw-* inputs afterwards.
 import fs from "node:fs";
 import path from "node:path";
 import { projectDir, need, rd, run, ok, fail } from "./_common.mjs";
+import { sheet } from "./peek.mjs";
 
 const dir = projectDir(process.argv[2]);
 const spec = rd(need(path.resolve(process.argv[3] || ""), "usage: node crop.mjs <projectDir> <spec.json> [--clean]"));
@@ -26,3 +29,8 @@ for (const s of spec) {
 }
 if (process.argv.includes("--clean"))
   for (const f of fs.readdirSync(shots)) if (f.startsWith("_raw-")) { fs.unlinkSync(path.join(shots, f)); console.log(`  removed ${f}`); }
+if (process.argv.includes("--sheet")) {
+  const items = spec.map((x) => ({ file: path.join(shots, x.out), label: `${x.out} (${x.crop})` }));
+  const out = await sheet(items, path.join(dir, "research/_peek-crops.jpg"), { cols: 2, tw: 640 });
+  ok(`check sheet: ${out}`);
+}

@@ -865,7 +865,13 @@ function makeCues(all, sc) {
 function ctaMode(sc, cfg) {
   const cm = (cfg.mode || "comment") === "comment";
   let kw = cfg.keyword;
-  if (cm && !kw) { const m = String(sc.line || "").match(/comment\s+["“']([^"”']+)["”']/i); kw = m && m[1]; }
+  // sc.line is the line KEY ("cta"), so the keyword comes from the scene's spoken words (they keep the script's quotes):
+  // Comment "CODE" ... -> CODE; without quotes, the word right after "Comment"
+  if (cm && !kw) {
+    const said = [sc.line, (sc.words || []).map((w) => w.text).join(" ")].map((x) => String(x || ""));
+    for (const t of said) { const m = t.match(/comment\s+["“'‘]([^"”'’]+)["”'’]/i); if (m) { kw = m[1]; break; } }
+    if (!kw) { const ws = sc.words || [], i = ws.findIndex((w) => /^comment$/i.test(String(w.text).replace(/[^\w]/g, ""))); if (i >= 0 && ws[i + 1]) kw = String(ws[i + 1].text).replace(/[^\w-]/g, "") || null; }
+  }
   if (cm && !kw) throw new Error(`${sc.id}: CTA mode "comment" needs a keyword: put Comment "KEYWORD" in the CTA line or set reel.json cta.keyword (or cta.mode "follow")`);
   return { cm, kw: cm ? String(kw).toUpperCase() : null, word: cfg.follow || (cm ? "comment" : "follow") };
 }

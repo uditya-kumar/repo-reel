@@ -89,8 +89,13 @@ console.log("  · screenshots need the Chrome DevTools MCP server in your agent 
 
 console.log("\nKit");
 const api = run("node", [path.join(HERE, "api.mjs"), "--check"], { capture: true, allowFail: true });
-api.status === 0 ? pass("kit/API.md matches the kit lib")
-  : bad("kit/API.md is out of date with kit/scripts/lib/reel-lib.cjs", `run: node ${path.join(HERE, "api.mjs")}`);
+// API.md is generated, so a stale one is regenerated here instead of being reported for someone to run by hand
+if (api.status === 0) pass("kit/API.md matches the kit lib");
+else {
+  const re = run("node", [path.join(HERE, "api.mjs")], { capture: true, allowFail: true });
+  re.status === 0 ? pass("kit/API.md was out of date: regenerated")
+    : bad("kit/API.md is out of date and api.mjs failed", String((re.stdout || "") + (re.stderr || "")).slice(-400));
+}
 
 if (todo.length) {
   console.log(`\n${todo.length} thing(s) to fix:\n`);

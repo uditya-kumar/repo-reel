@@ -1,5 +1,9 @@
 // Step 4.1 in one command: every GitHub capture the reel can need, in headless Chrome (dark, DPR 2), no MCP calls.
-// Usage: node capture.mjs <projectDir> [--with tall,card] [--only header,readme,tall,card,images] [--blur W:H:X:Y] [--tall 1700]
+// Usage: node capture.mjs <projectDir> [--with tall,card] [--only header,readme,tall,card,images,site] [--blur W:H:X:Y] [--tall 1700]
+//        [--site <url>]   also the product website (WORKFLOW 4.2) in the same run
+//   site    assets/shots/site/_raw-full.png      the whole page (1280 css wide, DPR 2, dark, lazy content scrolled in,
+//                                                sticky/fixed made static) + research/_peek-site-N.jpg, one gridded peek per
+//                                                2400 source px band, labels in source px: read them, write crops.json, crop.mjs
 // Default: header, readme, images. tall and card are only for a full-bleed README scroll or a repo-card hook, so they
 // are taken only when asked for (--with tall / --with card, or --only); since the BatteryHub reel they were skipped
 // by default because most reels never used them.
@@ -11,19 +15,22 @@
 //                                                and avatar walls skipped) + research/_peek-images.jpg, a labelled sheet
 // It prints what each shot shows (the README headings inside the tall shot and where they sit) so you can plan the
 // scroll without opening it. Still read the PNGs you use (WORKFLOW 4.1). The product site (4.2) and logos (4.3) stay
-// judgement work with the Chrome DevTools MCP; peek.mjs puts a grid on any shot for measuring regions.
+// judgement work; --site takes the site and its gridded peeks in one go, and peek.mjs puts a grid on any other shot.
 import fs from "node:fs";
 import path from "node:path";
 import { projectDir, need, rd, run, ok, warn, fail } from "./_common.mjs";
 import { browser } from "./_cdp.mjs";
-import { sheet, size } from "./peek.mjs";
+import { sheet, size, peek } from "./peek.mjs";
 
 const a = process.argv, opt = (k) => { const i = a.indexOf(k); return i > 0 ? a[i + 1] : null; };
 const dir = projectDir(a[2]);
 const reel = rd(need(path.join(dir, "script/reel.json"), "run scaffold.mjs first"));
-const ALL = ["header", "readme", "tall", "card", "images"], DEFAULT = ["header", "readme", "images"];
+const ALL = ["header", "readme", "tall", "card", "images", "site"], DEFAULT = ["header", "readme", "images"];
+const SITE = opt("--site");
 const list = (k) => (opt(k) ? opt(k).split(",").map((s) => s.trim()).filter(Boolean) : []);
 const only = opt("--only") ? list("--only") : [...DEFAULT, ...list("--with")];
+if (SITE && !only.includes("site")) only.push("site");
+if (only.includes("site") && !SITE) fail("site needs --site <url>");
 const bad = only.filter((s) => !ALL.includes(s));
 if (bad.length) fail(`--only / --with: unknown ${bad.join(", ")} (one of ${ALL.join(", ")})`);
 const SH = path.join(dir, "assets/shots"), repoUrl = reel.repoUrl || `https://github.com/${reel.owner}/${reel.repo}`;
@@ -110,6 +117,29 @@ if (only.includes("images")) {
     const out = await sheet(items, path.join(dir, "research/_peek-images.jpg"));
     done.push([path.relative(dir, out), "", "all README images on one labelled sheet (read this one, then only the shots you use)"]);
   }
+}
+
+if (only.includes("site")) {
+  const sb = await browser();
+  try {
+  // the product website: one full-page shot + gridded peeks of it, so the crops can be read off in one look per band
+  await sb.emulate({ w: 1280, h: 1400, dpr: 2 });
+  await sb.goto(SITE, 2500);
+  await sb.eval(`async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 250)); } window.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 700)); }`);
+  await sb.eval(`() => { const s = document.createElement('style'); s.textContent = 'html{scrollbar-width:none}::-webkit-scrollbar{display:none}'; document.head.appendChild(s);
+    document.querySelectorAll('*').forEach((e) => { const p = getComputedStyle(e).position; if (p === 'sticky' || p === 'fixed') e.style.position = 'static'; }); }`);
+  const H = Math.min(8000, await sb.eval(`() => Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)`));
+  const raw = path.join(SH, "site/_raw-full.png");
+  await sb.shot(raw, { clip: { x: 0, y: 0, width: 1280, height: H } });
+  const [iw, ih] = size(raw);
+  done.push([path.relative(dir, raw), `${iw}x${ih}`, `the whole page${H === 8000 ? " (cut at 8000 css px)" : ""}; crop from it with crop.mjs (crop W:H:X:Y in these px)`]);
+  for (const f of fs.readdirSync(path.join(dir, "research"))) if (/^_peek-site-\d+\.jpg$/.test(f)) fs.rmSync(path.join(dir, "research", f));
+  const BAND = 2400;
+  for (let y = 0, n = 1; y < ih; y += BAND, n++) {
+    const out = await peek(raw, { grid: 100, crop: [0, y, iw, Math.min(BAND, ih - y)], w: 1400, out: path.join(dir, `research/_peek-site-${n}.jpg`) });
+    done.push([path.relative(dir, out), "", `band ${y}-${Math.min(ih, y + BAND)} with a 100 px grid (source px)`]);
+  }
+  } finally { await sb.close(); }
 }
 
 console.log("\n| file | px | what |\n|---|---|---|");

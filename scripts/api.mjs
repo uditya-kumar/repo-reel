@@ -3,6 +3,10 @@
 // the comments above each declaration. Read API.md while
 // building scenes instead of the whole lib; open the lib or kit/examples/ only for the one piece you're reusing.
 // Usage: node api.mjs [--check]   (--check exits 1 when API.md is out of date with the lib; setup.mjs runs it)
+//        node api.mjs --show dropDust,kick,win [--src]   print just those entries (any section, with their option keys,
+//        defaults and the ids they create); --src adds each one's source (up to 60 lines). One call instead of greps.
+// Every entry lists `opts:` (the o.* keys its body reads, with the default when the code has one) so a scene can be
+// written from API.md alone, without opening the lib.
 // Run it after any change to the kit lib (SKILL.md rule 8).
 import fs from "node:fs";
 import path from "node:path";
@@ -32,6 +36,32 @@ const commentAbove = (i, indent = "") => {
   return { doc: doc.join(" ").replace(/\s+/g, " "), meta: meta.join(" ").replace(/\s+/g, " ") };
 };
 
+// the source of one declaration: from its line to the next declaration at the same indent (or the end of its block)
+const bodyAt = (lines, i, indent) => {
+  const out = [lines[i]];
+  for (let k = i + 1; k < lines.length && k < i + 400; k++) {
+    const l = lines[k];
+    if (l.startsWith(indent) && !l.startsWith(indent + " ") && !l.startsWith(indent + "\t") && /\S/.test(l.slice(indent.length, indent.length + 1))) {
+      if (/^[)}\]]/.test(l.slice(indent.length))) out.push(l);
+      break;
+    }
+    out.push(l);
+  }
+  return out;
+};
+// the o.* option keys a body reads, with a default when the code spells one out (o.k || d, o.k ?? d, o.k == null ? d : ...)
+const optsOf = (body) => {
+  const b = body.join("\n"), keys = new Map();
+  for (const m of b.matchAll(/\bo\.(\w+)/g)) if (!keys.has(m[1])) keys.set(m[1], null);
+  for (const [k] of keys) {
+    const e = (r) => { const m = b.match(r); return m ? m[1].trim().slice(0, 24) : null; };
+    const d = e(new RegExp(`\\bo\\.${k}\\s*(?:\\|\\||\\?\\?)\\s*([^,;)}\\]]+)`)) || e(new RegExp(`\\bo\\.${k}\\s*==\\s*null\\s*\\?\\s*([^:]+?)\\s*:`)) || e(new RegExp(`\\bo\\.${k}\\s*!=\\s*null\\s*\\?[^:]+:\\s*([^,;)}\\]]+)`));
+    keys.set(k, d && d.split("(").length === d.split(")").length ? d : null);   // a cut-off expression is no default
+  }
+  return [...keys].map(([k, d]) => (d != null ? `${k}=${d}` : k)).join(", ");
+};
+const idsOf = (body) => [...new Set([...body.join("\n").matchAll(/(?:id="|#)\$\{id\}(-[\w-]+|\$\{[^}]+\})?/g)].map((m) => `#id${m[1] || ""}`))].slice(0, 12).join(" ");
+const ALL = [];
 // timeline internals that scenes never call directly, and the iso.js re-exports (described by hand below)
 const INTERNAL = new Set(["q", "bz", "mfV"]);
 const ISO = new Set(["T", "C", "S", "make", "tube", "arrow", "leader", "check"]);
@@ -47,7 +77,8 @@ src.forEach((line, i) => {
     const m = line.match(/^(\s+)const (\w+) = (?:\(([^)]*)\)|(\w+)) =>/);
     if (m && !INTERNAL.has(m[2])) {
       const name = m[2], params = m[3] != null ? m[3] : m[4];
-      helpers.push({ name, params, ...commentAbove(i, m[1]) });
+      const body = bodyAt(src, i, m[1]);
+      helpers.push({ name, params, ...commentAbove(i, m[1]), opts: optsOf(body), body });
     }
     return;
   }
@@ -56,7 +87,8 @@ src.forEach((line, i) => {
   const s = sig(line);
   if (!s || !exported.has(s[0]) || seen.has(s[0])) return;
   seen.add(s[0]);
-  cur.items.push({ name: s[0], params: s[1], ...commentAbove(i) });
+  const body = bodyAt(src, i, "");
+  cur.items.push({ name: s[0], params: s[1], ...commentAbove(i), opts: optsOf(body), ids: idsOf(body), body });
 });
 
 // the scene shell's CSS classes (from const CSS): selector + its /* comment */, so scenes can use them without opening the lib
@@ -88,7 +120,8 @@ const modItems = (file) => {
     if (!names.has(name) || done.has(name)) return;
     done.add(name);
     const o = above(i), meta = o.filter((l) => /^(ids|starts):/.test(l)), doc = o.filter((l) => !/^(ids|starts):/.test(l));
-    uiItems.push({ name, params, doc: doc.join(" ").replace(/\s+/g, " "), meta: meta.join(" ").replace(/\s+/g, " ") });
+    const body = bodyAt(u, i, "  ");
+    uiItems.push({ name, params, doc: doc.join(" ").replace(/\s+/g, " "), meta: meta.join(" ").replace(/\s+/g, " "), opts: optsOf(body), ids: idsOf(body), body, file });
   });
   for (const n of names) if (!done.has(n)) uiItems.push({ name: n, params: null, doc: "", meta: "" });
   return uiItems;
@@ -96,7 +129,8 @@ const modItems = (file) => {
 const uiItems = modItems("ui.cjs"), lightItems = modItems("light.cjs"), litItems = modItems("lit.cjs");
 
 const fmt = (it) => `- \`${it.name}${it.params != null ? `(${it.params.replace(/\s+/g, " ")})` : ""}\`${it.doc ? ` ${it.doc}` : ""}` +
-  (it.meta ? `\n  - ${it.meta}` : "");
+  (it.meta ? `\n  - ${it.meta}` : "") +
+  (it.opts && /\bo\b/.test(it.params || "") ? `\n  - opts: ${it.opts}` : "");
 const missing = [...exported].filter((n) => !seen.has(n) && !ISO.has(n)).sort();
 const md = [
   "# Kit API (generated by scripts/api.mjs from kit/scripts/lib/reel-lib.cjs; don't edit by hand)",
@@ -133,6 +167,26 @@ const md = [
   ...(missing.length ? ["## Also exported", "", missing.map((n) => `\`${n}\``).join(", "), ""] : []),
 ].join("\n");
 
+// --show: just the named entries (one lookup call instead of grepping the lib)
+const si = process.argv.indexOf("--show");
+if (si > 0) {
+  const want = String(process.argv[si + 1] || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const pool = [...helpers.map((h) => ({ ...h, where: "timeline helper (anim)" })),
+    ...sections.flatMap((x) => x.items.map((it) => ({ ...it, where: `reel-lib.cjs · ${x.title}` }))),
+    ...uiItems.map((it) => ({ ...it, where: "ui.cjs (U.)" })), ...lightItems.map((it) => ({ ...it, where: "light.cjs (F.)" })),
+    ...litItems.map((it) => ({ ...it, where: "lit.cjs (M.)" }))];
+  for (const w of want) {
+    const hits = pool.filter((it) => it.name === w);
+    const near = hits.length ? [] : pool.filter((it) => it.name.toLowerCase().includes(w.toLowerCase())).map((it) => it.name);
+    if (!hits.length) { console.log(`✗ ${w}: not in the kit${near.length ? ` (did you mean: ${[...new Set(near)].slice(0, 8).join(", ")})` : ""}\n`); continue; }
+    for (const it of hits) {
+      console.log(`[${it.where}]\n${fmt(it)}${it.ids && !it.meta ? `\n  - ids it writes: ${it.ids}` : ""}`);
+      if (process.argv.includes("--src")) console.log("```js\n" + it.body.slice(0, 60).join("\n") + (it.body.length > 60 ? "\n// ...(" + (it.body.length - 60) + " more lines)" : "") + "\n```");
+      console.log("");
+    }
+  }
+  process.exit(0);
+}
 if (process.argv.includes("--check")) {
   const now = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8").replace(/\r\n/g, "\n") : "";
   if (now !== md) fail(`kit/API.md is out of date with the kit lib. Run: node "${path.join(SKILL, "scripts/api.mjs")}"`);

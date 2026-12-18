@@ -91,10 +91,19 @@ for (const f of F) {
   const icon = f.severity === "error" ? "✗" : f.severity === "warning" ? "⚠" : "ℹ";
   console.log(`  ${icon} [${f.section}] ${f.code || f.rule || ""} ${sceneOf(f)}${t !== "" ? ` t=${t}` : ""} ${f.selector || ""}`);
   console.log(`      ${String(f.message || "").replace(/\s+/g, " ").slice(0, 300)}`);
+  // what the finding is ON, so no one has to dig through the JSON report: the visible text, the element it collides
+  // with, and for contrast the two colours and the colour that would pass
+  const on = [f.text ? `text "${String(f.text).slice(0, 60)}"` : "", f.containerSelector ? `vs ${f.containerSelector}` : "",
+    f.fg ? `fg ${f.fg} on bg ${f.bg}${f.suggestedColor ? ` (passes: ${f.suggestedColor})` : ""}` : ""].filter(Boolean).join(" · ");
+  if (on) console.log(`      on: ${on}`);
   if (f.fixHint || f.fix) console.log(`      fix: ${String(f.fixHint || f.fix).replace(/\s+/g, " ").slice(0, 300)}`);
 }
 if (J.saved && J.saved.report) console.log(`  full report: ${J.saved.report}`);
-if (!J.ok) fail("check failed. Fix every error and warning, then run verify again.");
+if (!J.ok) {
+  const snapFlags = ["--dense", "--cuts", "--review", "--scenes", "--small"].filter((k) => argv.includes(k));
+  const again = snapFlags.length ? ` No snapshots were taken (they run only after a clean check): re-run with the same flags (${argv.slice(3).join(" ")}) once it passes.` : "";
+  fail(`check failed. Fix every error and warning, then run verify again.${again}`);
+}
 ok("check clean");
 
 // ---- frame-0 check (DESIGN.md 6.0): the hook's main object is on screen by 0.5 s ----
