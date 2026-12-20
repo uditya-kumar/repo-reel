@@ -26,7 +26,7 @@ Read the rest of this file by section (`Read` with offset; the headings are list
 **Phase C · build** (fresh session: read `direction.md`, `script/cues.md`, `kit/PATTERNS.md`; look up helpers with `node $S/api.mjs --show a,b,c`)
 10. Storyboard only if the user wants it (§5).
 11. Write `_plan.cjs` and the shared modules for every carried object first, then the scenes, `node scripts/build-scenes.cjs` every scene or two (§6, PATTERNS.md §0).
-12. `node $S/verify.mjs $P --dense --cuts --small` once; fix; re-check only changed scenes with `--scenes 06 --dense --small` (§7).
+12. `node $S/verify.mjs $P --dense --cuts --small` once. Then the fix loop (§7.0), in a **fresh session**: every finding of a round in one `.patch`, `node $S/patch.mjs $P --verify` (re-checks only the changed scenes, one `snaps/round.jpg` to read).
 13. Log every deviation in `direction-deviations.md`, start the preview, give the URL; never render (§8).
 
 ---
@@ -261,7 +261,7 @@ module.exports = (L, s, reel) => {
     - **Full-bleed shots and long scenes:** a full-bleed README covers the frame edges and the scene bars on purpose. The kit marks the stage (`data-layout-allow-overflow`), so the check stays clean however often a long scene is sampled; don't remove that marker.
 - If a new object is needed (terminal, DB, cloud…), build it from iso boxes (or the Anatomy kit, DESIGN.md 5.8) and the `T` tokens **in this project's `scripts/lib/reel-lib.cjs`**. Never edit the skill's `kit/` or docs while making the reel: it moves into the skill only by SKILL.md rule 8.
 - The **CTA layout is fixed** (DESIGN.md section 6.1) and comes from `_cta.cjs` + `reel.json` → `cta`. Don't write your own CTA unless it truly can't be expressed through that config. When the reel cuts into the CTA with a match cut (v4/v5 reels), the last scene file is one line, `module.exports = (L, s, reel) => { const P = require("./_plan.cjs"); return L.ctaCut(s, reel, { inbound: P.inbound("cta"), cam: P.cam("cta") }); };`, and the plan's landing rect is `L.ctaRects(reel.cta).n1` (`require("../../script/reel.json").cta` in `_plan.cjs`), never a hand-copied rect: `ctaCut` throws if the handoff doesn't land on the first trust plate. Same config keys as `ctaScene` (`device`, `glyph`, the last item's `code`, `shotH`, `mode`, `keyword`, `follow`). `ctaCut` needs at least one trust plate; a one-line Comment CTA with none uses `L.ctaScene` (the kit's `_cta.cjs`).
-- Run `node $P/scripts/build-scenes.cjs`. It writes `compositions/scenes/*.html` and lists each scene's source, then fails (with the fix in each message) on duplicate ids and on declared `boxes` that overlap or leave the field. A missing file renders a "TODO" placeholder, so a full preview works at any time. Edit the `.cjs` files, never the generated HTML. Write them with the Write/Edit tools, not shell heredocs (SKILL.md working notes).
+- Run `node $P/scripts/build-scenes.cjs`. It writes `compositions/scenes/*.html` and lists each scene's source, then fails (with the fix in each message) on duplicate ids and on declared `boxes` that overlap or leave the field. A missing file renders a "TODO" placeholder, so a full preview works at any time. Edit the `.cjs` files, never the generated HTML. Write each scene file once with the Write tool; after that change it with Edit or `patch.mjs` (§7.0), never a full rewrite and never shell heredocs, `sed -i` or `python -` (SKILL.md working notes).
 
 ## 7. Validate **[script: `verify.mjs`]**
 
@@ -273,9 +273,39 @@ node $S/verify.mjs $P --cuts                 # + one row of frames across every 
 node $S/verify.mjs $P --scenes 05,11 --dense # after a fix: snapshots of those scenes only (the check still covers all)
 node $S/verify.mjs $P --review               # optional: scene midpoints in snaps/review/ (off by default: the dense sheets show more)
 node $S/verify.mjs $P --scenes 05 --dense --small   # smaller sheet tiles (240 x 427): cheaper to read on a re-check
+node $S/verify.mjs $P --changed              # the fix loop's re-check: only scenes whose source changed, one snaps/round.jpg
+node $S/patch.mjs $P --verify                # apply $P/.patch (every edit of the round) and run verify --changed: one call
 ```
-**Run the full `--dense --cuts` pass once**, for the first review. After that, never re-run it in full: after a fix that only touched the check (an overlap, a warning), plain `verify.mjs $P`; after a visual fix, `--scenes <changed> --dense --small` (it also takes the cuts into and out of those scenes with `--cuts`), and read only those sheets. In the BatteryHub reel a second full pass was the biggest token cost after the docs and found nothing new. The midpoint sheet (`--review`) is off by default: it repeats what the dense sheets show.
-1. It fails on any build check, check error **or warning**. The check runs as JSON, and verify prints a one-line summary per section plus only the errors and warnings, each with its scene, time, selector, message and fix (`--infos` adds the info findings; the full report path is printed). A cold first load that hits `Navigation timeout` is retried once automatically with a longer timeout. Known fixes:
+**Run the full `--dense --cuts` pass once**, for the first review. After that, never re-run it in full: after a fix that only touched the check (an overlap, a warning), plain `verify.mjs $P`; after a visual fix, `--changed` (add `--cuts` for the cuts into and out of the changed scenes), and read only `snaps/round.jpg`. In the BatteryHub reel a second full pass was the biggest token cost after the docs and found nothing new. The midpoint sheet (`--review`) is off by default: it repeats what the dense sheets show.
+
+### 7.0 The fix loop (after the first full verify)
+
+The fix loop was the most expensive stage of every reel measured (Maru: 185 calls at up to 364 K tokens of context each). Its cost is the number of round trips, so each round has to carry as many fixes as possible. The fixes themselves (what moves, where, which colour) stay your design decisions; the tools only remove the mechanical calls around them.
+
+1. **Start it in a fresh session** once every scene is written and the first `--dense --cuts` review is done. Bring the project path and the open findings; leave the writing session's doc reads, direction.md and scene drafts behind. Each scene's header comment already says what its beat is, so don't re-read the whole direction.md; open only the hit rows a finding names.
+2. **Collect every finding of the round first**: the verify report (all blocking problems in one list: coverage → lines, check findings with `src:` and known fix, frame-0) plus what you see in `snaps/round.jpg`. Read the image once.
+3. **Write all the fixes into one `$P/.patch`** with the Write tool and apply it with `node $S/patch.mjs $P --verify`. One block per change, any number of files:
+   ```
+   @@ scripts/scenes/02-twist.cjs
+   <<<<<<< OLD
+   const S2 = { x: 780, y: 150, w: 260 };
+   =======
+   const S2 = { x: 700, y: 120, w: 360 };
+   >>>>>>> NEW
+   <<<<<<< OLD all
+   ease: "power2.inOut"
+   =======
+   ease: E.cam
+   >>>>>>> NEW
+   @@ scripts/scenes/_world.cjs
+   <<<<<<< OLD
+   ...
+   ```
+   OLD must match exactly once (`OLD all`: every occurrence). Nothing is written unless every block matches; a miss prints the closest line. `#` lines are comments. No quoting or escaping of any kind: the text between the markers is used as it is. The patch file is deleted after a clean apply.
+4. **`patch.mjs --verify` runs `verify.mjs --changed`**: the check on the whole project, then snapshots only of the scenes whose source changed (the scene file, every project module it requires, the assets they name, timing.json; state in `snaps/.verify-state.json`), stacked into one `snaps/round.jpg` (`round-2.jpg` ... when tall). Nothing changed → no snapshots. Add `--cuts` after `--verify` for the cuts of the changed scenes.
+5. A finding marked `⟳ round N` survived the last fix: the symptom moved but the cause stayed. Read its `src:` lines and the known fix before trying again.
+6. Don't run `build-scenes.cjs` before verify (verify builds first), and don't open a scene's sheet when its scene didn't change.
+1. It fails on any build check, check error **or warning**. The check runs as JSON, and verify prints a one-line summary per section plus only the errors and warnings, each with its scene, time, selector, message and fix (`--infos` adds the info findings; the full report path is printed). A cold first load that hits `Navigation timeout` is retried once automatically with a longer timeout. Coverage, check and frame-0 all run before verify fails, so one round lists every blocking problem; each check finding also prints `src:` (the scene lines its selector points at), the known fix for its rule, and `⟳ round N` when the same finding survived the last fix; `snaps/findings.json` holds the list. Known fixes (verify prints these next to the finding):
    - `missing_local_asset … repo-header.png`: step 4 isn't done yet.
    - `gsap_timeline_set_initial_hide`: move the hides to `gsap.set` outside the timeline.
    - `negative_z_index`: restructure the elements; don't use z-index −1.
@@ -285,7 +315,7 @@ node $S/verify.mjs $P --scenes 05 --dense --small   # smaller sheet tiles (240 x
    - `gsap_repeated_fromto_without_baseline` on a drop + fade pair: use `dropIn` / `assemble`.
    - `gsap_tween_tail` on `span.kw`: a label's exit starts before its rise ends; use `L.kspan()`.
    - `Navigation timeout of 10000 ms exceeded` on the first run after a build: a cold load of heavy screenshots, not a composition error. verify retries once with `--timeout=40000`; if that fails too, look for a genuinely broken asset.
-1b. **Direction coverage** (only when `$P/direction.md` exists), right after the build: verify runs `reel-direction/scripts/hits.mjs $P --coverage`. It fails on a hit whose cue time is off the voice, and on a hit that no scene tags (`// H07`) and `direction-deviations.md` doesn't list. Tag it or log the deviation; don't delete hits from the brief to pass.
+1b. **Direction coverage** (only when `$P/direction.md` exists), right after the build: verify runs `reel-direction/scripts/hits.mjs $P --coverage`. It fails on a hit whose cue time is off the voice, and on a hit that no scene tags (`// H07`) and `direction-deviations.md` doesn't list. Each missing hit gets a `→` line naming its scene file and local time, so all of them go into one `.patch` (tags) or one edit of `direction-deviations.md` (the reason is yours to write). Tag it or log the deviation; don't delete hits from the brief to pass. A coverage failure no longer stops verify before the check: both are reported in the same round.
 1a. **Frame-0 check** (DESIGN.md 6.0), right after the check: one snapshot at 0.5 s (`snaps/frame0/`). At least **1.5%** of the field (x 24–1056, y 270–1340) must be line work, so the hook's main object and its number are on screen by then. For reference, AlterSend measured 4.2%, GPU Unlock 2.8% and 744B 2.1%; Graphify measured 0.6% and DeepInfer 0.4% (they opened on an empty grid). If it fails, draw the hook's main object at frame 0, or finish its entrance by 0.5 s, and let only secondary parts draw in after. `--allow-sparse-open` turns the failure into a warning, only when the user asks for a deliberately empty opening.
 2. `GEMINI_API_KEY` is removed from the environment, so nothing leaves the machine. `--dense` takes a frame every 0.6 s and builds **one contact sheet per scene**, `snaps/dense/<scene-id>.jpg` (frames left to right, top to bottom; `snaps/dense/index.md` lists each sheet's times). Midpoints miss what happens between them (a label that never leaves, a trim drawn too early, two objects crossing mid-move); in Paseo the dense sheets caught bugs the midpoints didn't. Read every sheet once (against the storyboard, when there is one). After a fix, re-run with `--scenes <the changed ones>` and read only their sheets.
    The 0.6 s grid skips straight over the cuts, and cuts are where morph, carry, implode and seed bugs show. `verify.mjs $P --cuts` adds **one row of 7 frames across every cut**, `snaps/cuts/NN-NN.jpg` (`index.md` lists the times): framed on the handoff (t0, mid-out, the cut, mid-in, land, land + 0.3) when `_plan.cjs` has one, else around the scene start (an implode, a hold cut or a fade). Read them once before the preview; with `--scenes` only the cuts into or out of those scenes are taken.
@@ -327,7 +357,8 @@ All of them take the project dir as the first argument (except `setup` and `scaf
 | `lines.mjs <Script.txt> [--ids a,b,…] [--split sentence\|para]` | The given script → `lines.json` (labels dropped, quotes straightened, one line per sentence), `reel.json` → `cta.keyword` from the CTA line | `Script.txt` → `script/lines.json` |
 | `logos.mjs <name=slug:variant …> [--ui icons] [--ink #hex]` | thesvg CDN logos with variant fallback, ink copies of one-colour marks, UI icons, the repo icon copied; prints each file's colours | → `assets/logos/`, `assets/icons/` |
 | `crop.mjs <spec> [--clean] [--sheet]` | Bounds-checked ffmpeg crops, size report; `--sheet`: one labelled check sheet `research/_peek-crops.jpg` | `_raw-*.png` → `assets/shots/*.png` (subfolders like `site/` allowed) |
-| `verify.mjs [--dense] [--cuts] [--review] [--scenes a,b] [--small] [--infos] [--allow-sparse-open]` | `build-scenes` (+ id and box checks) → `check --strict --json` with a compact report → frame-0 check (≥ 1.5% of the field drawn at 0.5 s) → snapshots only when asked (`--dense`: a frame every 0.6 s, one sheet per scene; `--cuts`: one row of frames across every cut; `--review`: scene midpoints; `--scenes`: only those scenes). `--no-snap` is still accepted (the default now) | project → pass/fail (+ `snaps/dense/<scene-id>.jpg`, `snaps/cuts/NN-NN.jpg`, `snaps/review/`) |
+| `verify.mjs [--changed] [--dense] [--cuts] [--review] [--scenes a,b] [--small] [--infos] [--allow-sparse-open]` | `build-scenes` (+ id and box checks) → direction coverage → `check --strict --json` with a compact report (`src:` lines, known fix, `⟳ round N`) → frame-0 check (≥ 1.5% of the field drawn at 0.5 s); all blocking problems reported together → snapshots only when asked (`--dense`: a frame every 0.6 s, one sheet per scene; `--cuts`: one row of frames across every cut; `--review`: scene midpoints; `--scenes`: only those scenes; `--changed`: only scenes whose source changed, implies `--dense --small`). With `--changed`/`--scenes` the round's sheets are stacked into `snaps/round.jpg`. `--no-snap` is still accepted (the default now) | project → pass/fail (+ `snaps/round.jpg`, `snaps/findings.json`, `snaps/dense/<scene-id>.jpg`, `snaps/cuts/NN-NN.jpg`, `snaps/review/`) |
+| `patch.mjs [patchFile] [--dry] [--keep] [--verify [flags]]` | Every OLD/NEW block of `$P/.patch` (any number of files) checked first, then written; nothing written on any miss (prints the closest line). `--verify` runs `verify.mjs --changed` after (or the flags given) | `.patch` → edited project files |
 | `api.mjs [--check] [--show a,b [--src]]` | Regenerates `kit/API.md` from the kit lib's comments, with each builder's `opts:` (`--check`: fails when it's stale; `setup.mjs` regenerates it then); `--show` prints just the named entries (opts, ids, `--src` their source) | kit lib → `kit/API.md` |
 | `render.mjs [--quality q]` | Render + ffprobe/ebur128 checks | project → `renders/<slug>.mp4` |
 

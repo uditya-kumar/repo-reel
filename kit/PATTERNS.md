@@ -104,6 +104,8 @@ module.exports = (L, s, reel) => L.ctaScene(s, { url: reel.url, ...(reel.cta || 
 ## 8. Fix loop
 
 `node scripts/build-scenes.cjs` after each scene or two (fast), then one `verify.mjs . --dense --cuts --small` when all
-scenes build. Verify prints each finding with the text it's on and, for contrast, the colour that passes. Snapshots run
-only after a clean check: re-run with the same flags once it passes. After a fix, re-check only that scene:
-`verify.mjs . --scenes 06 --dense --small`.
+scenes build. Then the fix loop (WORKFLOW.md 7.0), in a fresh session: verify lists every blocking problem of the round
+at once (coverage → lines, each finding with the text it's on, `src:` lines, the known fix, `⟳` when a fix didn't hold).
+Put every fix of the round in one `.patch` (OLD/NEW blocks, written with the Write tool) and run
+`node ~/.claude/skills/repo-reel/scripts/patch.mjs . --verify`: it applies them all, re-checks, snapshots only the scenes whose source changed and
+stacks them into one `snaps/round.jpg`. Write a scene once; after that Edit or patch it, never rewrite it whole.
