@@ -8,8 +8,8 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 ## Timeline helpers (inside a scene's `anim`, which runs with `tl`, `q`, `E`, `gsap` in scope)
 
 - `seg(e, a, b)` a slice [a, b] of an ease, renormalised: the two sides of a cut play seg(e, 0, f) and seg(e, f, 1)
-- `slide(s, at, dx = 40, dy = -23, dur = 0.55)`
-- `fadeUp(s, at, d = 10, dur = 0.35)`
+- `slide(s, at, dx = 40, dy = -23, dur = 0.3)`
+- `fadeUp(s, at, d = 10, dur = 0.25)`
 - `draw(s, at, dur = 0.5)`
 - `untrim(s, at, dur = 0.35, st = 0)` trims tween the stroke-dashoffset ATTRIBUTE: the CSS property snaps to whole numbers under pathLength="1" trim off: the stroke retracts from its start toward its end (hidden once retracted: a round cap still paints a dot at a zero-length dash)
 - `wipe(s, at, dur = 0.38)`
@@ -18,14 +18,14 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 - `unpop(s, at)`
 - `lead(id, at)`
 - `unlead(id, at)`
-- `wipeIn(s, at, dur = 0.5, st = 0)` clip reveals: left -> right in, and out toward the right
-- `wipeOut(s, at, dur = 0.28, st = 0)`
-- `kin(s, at, st = 0.05, dur = 0.6)` kinetic type: masked words rise in (and leave upward)
-- `kout(s, at, st = 0.03, dur = 0.32)`
+- `wipeIn(s, at, dur = 0.3, st = 0)` clip reveals: left -> right in, and out toward the right
+- `wipeOut(s, at, dur = 0.18, st = 0)`
+- `kin(s, at, st = 0.05, dur = 0.3)` kinetic type: masked words rise in (and leave upward)
+- `kout(s, at, st = 0.03, dur = 0.18)`
 - `type(s, at, cps = 0.04)` typed value: one character every cps seconds; untype removes them last-first
 - `untype(s, at, cps = 0.03)`
-- `plateIn(s, at, dur = 0.5)` label plate: the frame wipes in, the name rises in its mask (a swapPlate's second name stays below until swapName)
-- `away(s, at, dy = -24, dur = 0.3, st = 0)`
+- `plateIn(s, at, dur = 0.3)` label plate: the frame wipes in, the name rises in its mask (a swapPlate's second name stays below until swapName)
+- `away(s, at, dy = -24, dur = 0.18, st = 0)`
 - `drift(s, at, dur, dy, dx = 0)` parallax plane: a group drifts against the camera, a few px, settling with it (never longer than SETTLE)
 - `run(s, at, dur = 0.7, reps = 0, gap = 0)` data pulse (pulse() in the lib): the segment runs the tube start -> end at an even pace
 - `mfSet(id, r)`
@@ -39,36 +39,42 @@ for overlaps and for leaving the grid field; duplicate ids fail the build. DESIG
 - `swapName(id, at, dur = 0.36)` swapPlate()'s roll: the old name rises out of the mask as the new one rises in; the old tag (if any) pops out and the new value's tag (swapPlate's kindTo, if any) pops in as the roll lands
 - `flow(s, pts, at, dur, reps)` packet cube travels a sampled path, looping with an even pace
 - `BL(n)` a CSS blur filter value of n px (the explainer transitions blur as they move; motion only, never a resting look)
-- `enter(s, at, o = {})` component entrance (XR.enter): fade + scale 0.95 + rise + blur 12 -> sharp, E.out. For drawn windows, cards, tag rows and readouts that arrive on their word. o = { y (60), s (0.95), d (0.5), blur (12), stagger }
-  - opts: y=60, s=0.95, blur=12, d=0.5, stagger=0
+- `enter(s, at, o = {})` component entrance (XR.enter): fade + scale 0.95 + rise + blur 12 -> sharp, E.out. For drawn windows, cards, tag rows and readouts that arrive on their word. o = { y (60), s (0.95), d (0.3), blur (12), stagger }
+  - opts: y=60, s=0.95, blur=12, d=0.3, stagger=0
 - `exit(s, at, o = {})` component exit (XR.exit): fade + scale down + blur, E.in, about 40% of an entrance; overlap the next entrance
   - opts: s=0.95, y=0, blur=12, d=0.2, stagger=0
-- `rows(s, at, o = {})` list rows and small parts (XR.rows): a 16px rise with a light blur, staggered 0.07
+- `rows(s, at, o = {})` list rows and small parts (XR.rows): a 16px rise with a light blur, staggered 0.06
 - `blurIn(s, at, o = {})` text or a label blurs in where it stands (XR.blur), no move; stagger 0.067 across several
   - opts: blur=8, d=0.2, stagger=0.067
-- `bpop(s, at, o = {})` chips, tags, badges, checks (XR.pop) as a blur pop: scale 0.6 -> 1 with a blur, E.out (the reel bans overshoot, so no back.out spring); o = { from (0.6), d (0.32), stagger }
-  - opts: from=0.6, d=0.32, stagger=0
+- `bpop(s, at, o = {})` chips, tags, badges, checks (XR.pop) as a blur pop: scale 0.6 -> 1 with a blur, E.out (the reel bans overshoot, so no back.out spring); o = { from (0.6), d (0.22), stagger }
+  - opts: from=0.6, d=0.22, stagger=0
 - `swap(a, b, at)` swap one element for another on the same spot (XR.swap): the old blurs out, the new blurs in 0.08 s later
 - `count(sel, from, to, a, b, o = {})` number roll-up (XR.count): the text of sel counts from -> to over [a, b], en-US separators, tabular figures. o = { dec (0), prefix, suffix, ease (E.outQ) }
   - opts: prefix="", dec=0, suffix="", ease=E.outQ
 - `paint()`
 - `whipOut(p, at, o = {})` world flip, out side (XR.whipOutScene): the whole scene (its .lift) whips up with a vertical smear: y -300, scaleY 1.6, blur 18, fade, 0.18 s E.in. Call at D - 0.2 and return fade: false; the next scene calls whipIn + flash.
   - opts: sel="#" + p + "-lift", y=-300
-- `whipIn(p, at, o = {})` world flip, in side (XR.whipInScene): the scene lands from below out of the smear: y 70, scaleY 1.3, blur 12 -> rest, 0.5 s E.out. Call at 0.02 (with flash at 0). o.sel = one element instead of the whole scene.
-  - opts: sel="#" + p + "-lift", y=70, fade, d=0.5
+- `whipIn(p, at, o = {})` world flip, in side (XR.whipInScene): the scene lands from below out of the smear: y 70, scaleY 1.3, blur 12 -> rest, 0.35 s E.out. Call at 0.02 (with flash at 0). o.sel = one element instead of the whole scene.
+  - opts: sel="#" + p + "-lift", y=70, fade, d=0.35
 - `flash(p, at = 0)` the world flip's one-frame mid-grey flash (#8a8a8a over the whole frame; put L.flashLayer(p) in the scene's over)
 - `focusOut(p, at, o = {})` focus pull, out side (XR.focusOut): the scene blurs and grows a touch as it fades (scale 1.06, blur 14, 0.35 s E.in). For a cut between two unrelated pictures in the same world (a 2D scene into a screenshot or 3D).
   - opts: sel="#" + p + "-lift", s=1.06, blur=14, d=0.35
-- `focusIn(p, at = 0, o = {})` focus pull, in side (XR.focusIn): the next scene comes into focus from scale 0.94 and blur 14, 0.45 s E.out
-  - opts: sel="#" + p + "-lift", s=0.94, blur=14, d=0.45
+- `focusIn(p, at = 0, o = {})` focus pull, in side (XR.focusIn): the next scene comes into focus from scale 0.94 and blur 14, 0.3 s E.out
+  - opts: sel="#" + p + "-lift", s=0.94, blur=14, d=0.3
 - `zoomInto(p, at, pt, o = {})` zoom into an object (the explainer's "going inside a thing"): the scene's .lift scales up about the object (pt = its centre in .lift px) until it fills the frame, blurring and fading out, 0.4 s E.in. The next scene opens with zoomFrom. o = { k (3.2), d (0.4), blur (10) }
   - opts: k=3.2, blur=10, d=0.4
-- `zoomFrom(p, at = 0, o = {})` the inside emerges: the next scene grows out of the zoom from scale 0.86 and a blur, 0.5 s E.out (call at 0)
-  - opts: s=0.86, blur=10, d=0.5, pt
+- `zoomFrom(p, at = 0, o = {})` the inside emerges: the next scene grows out of the zoom from scale 0.86 and a blur, 0.35 s E.out (call at 0)
+  - opts: s=0.86, blur=10, d=0.35, pt
+- `whipOff(s, at, o = {})` move list (DESIGN.md 0.2): whip-off. What leaves whips off sideways with a heavy horizontal blur, 0.16 s E.in (4-6 frames). Pair it with pushIn on what stays. o = { dir (-1 = left), x (700), d (0.16), blur (24) }
+  - opts: dir=-1, x=700, blur=24, d=0.16, stagger=0
+- `pushIn(p, at, pt, o = {})` move list: push-in. The scene's .lift pushes toward pt (in .lift px) up to 1.3x, E.cam, then holds there. o = { s (1.15, capped at 1.3), d (0.45), from (1) }. Not on a scene that also zooms or whips its .lift at the same time.
+  - opts: from=1, s=1.15, d=0.45
+- `scaleDive(levels, pts, at, o = {})` move list: scale dive. One continuous zoom through nested levels: levels = selectors, outermost first, each drawn at rest at its own size and centred on its parent's focus point pts[i] (in .lift px). Level i grows by k about pts[i] while level i+1 grows from 1/k to 1 and fades in at that point, so the zoom never stops or cuts. o = { step (0.4 per level), k (4), back (true = pull-out: the same path reversed) }. No blur, no fade to black.
+  - opts: k=4, step=0.4, back
 
 ## Basics
 
-- `fs` repo-reel scene library: every object, helper and the scene shell from the v3 MultiPath reel, plus the v4 motion layer (HarnessRouter reel: custom eases, match-cut handoffs, morph frames, kinetic type, trims, pulses, motion blur), crafted objects drawn with the Anatomy geometry kit (selector, board; see anat.cjs), and v5 (UncensoredAi reel: the implode-to-a-seed cut and the frame chrome the bg composition draws). Scene files in scripts/scenes/ receive this as `L`. Geometry uses assets/js/iso.js; colours come only from T.
+- `fs` repo-reel scene library: every iso object, helper and the scene shell, the v4 motion layer (custom eases, match-cut handoffs, morph frames, kinetic type, trims, pulses, motion blur), crafted objects drawn with the Anatomy geometry kit (selector, board; see anat.cjs), the v5 implode-to-a-seed cut and frame chrome, and the move-list helpers (DESIGN.md 0.2: whipOff, pushIn, scaleDive; the other helpers' defaults are the move list's timings). Scene files in scripts/scenes/ receive this as `L`. Geometry uses assets/js/iso.js; colours come only from T.
 - `path`
 - `r1(n)`
 - `txt(x, y, s, o = {})`

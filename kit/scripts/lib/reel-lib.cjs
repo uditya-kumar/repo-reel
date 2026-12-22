@@ -1,7 +1,7 @@
-// repo-reel scene library: every object, helper and the scene shell from the v3 MultiPath reel, plus the v4 motion
-// layer (HarnessRouter reel: custom eases, match-cut handoffs, morph frames, kinetic type, trims, pulses, motion blur),
-// crafted objects drawn with the Anatomy geometry kit (selector, board; see anat.cjs), and v5 (UncensoredAi reel: the
-// implode-to-a-seed cut and the frame chrome the bg composition draws).
+// repo-reel scene library: every iso object, helper and the scene shell, the v4 motion layer (custom eases,
+// match-cut handoffs, morph frames, kinetic type, trims, pulses, motion blur), crafted objects drawn with the Anatomy
+// geometry kit (selector, board; see anat.cjs), the v5 implode-to-a-seed cut and frame chrome, and the move-list
+// helpers (DESIGN.md 0.2: whipOff, pushIn, scaleDive; the other helpers' defaults are the move list's timings).
 // Scene files in scripts/scenes/ receive this as `L`. Geometry uses assets/js/iso.js; colours come only from T.
 const fs = require("fs");
 const path = require("path");
@@ -609,8 +609,8 @@ const HELPERS = `
       const E = {${Object.entries(EZ).map(([k, v]) => ` ${k}: bz(${v.join(", ")})`).join(",")} };
       // a slice [a, b] of an ease, renormalised: the two sides of a cut play seg(e, 0, f) and seg(e, f, 1)
       const seg = (e, a, b) => { const ea = e(a), eb = e(b); return (u) => (e(a + u * (b - a)) - ea) / (eb - ea); };
-      const slide = (s, at, dx = 40, dy = -23, dur = 0.55) => tl.fromTo(s, { x: dx, y: dy, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: dur, ease: E.out }, at);
-      const fadeUp = (s, at, d = 10, dur = 0.35) => tl.fromTo(s, { y: d, opacity: 0 }, { y: 0, opacity: 1, duration: dur, ease: E.out }, at);
+      const slide = (s, at, dx = 40, dy = -23, dur = 0.3) => tl.fromTo(s, { x: dx, y: dy, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: dur, ease: E.out }, at);
+      const fadeUp = (s, at, d = 10, dur = 0.25) => tl.fromTo(s, { y: d, opacity: 0 }, { y: 0, opacity: 1, duration: dur, ease: E.out }, at);
       const draw = (s, at, dur = 0.5) => {
         tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: 0.01 }, at);
         tl.fromTo(s, { attr: { "stroke-dashoffset": 1 } }, { attr: { "stroke-dashoffset": 0 }, duration: dur, ease: E.flow }, at);
@@ -625,22 +625,22 @@ const HELPERS = `
       };
       const wipe = (s, at, dur = 0.38) => tl.fromTo(s, { scaleX: 0 }, { scaleX: 1, duration: dur, ease: E.out, transformOrigin: "0% 50%" }, at);
       const unwipe = (s, at, dur = 0.3) => tl.fromTo(s, { scaleX: 1 }, { scaleX: 0, duration: dur, ease: E.in, transformOrigin: "100% 50%", immediateRender: false }, at);
-      const pop = (s, at) => tl.fromTo(s, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: E.out, transformOrigin: "50% 50%" }, at);
-      const unpop = (s, at) => tl.fromTo(s, { scale: 1, opacity: 1 }, { scale: 0.6, opacity: 0, duration: 0.16, ease: E.in, transformOrigin: "50% 50%", immediateRender: false }, at);
+      const pop = (s, at) => tl.fromTo(s, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.2, ease: E.out, transformOrigin: "50% 50%" }, at);
+      const unpop = (s, at) => tl.fromTo(s, { scale: 1, opacity: 1 }, { scale: 0.6, opacity: 0, duration: 0.14, ease: E.in, transformOrigin: "50% 50%", immediateRender: false }, at);
       const lead = (id, at) => { draw("#" + id + "-l", at, 0.32); pop("#" + id + "-h", at + 0.28); };
       const unlead = (id, at) => { untrim("#" + id + "-l", at, 0.25); unpop("#" + id + "-h", at); };
       // clip reveals: left -> right in, and out toward the right
-      const wipeIn = (s, at, dur = 0.5, st = 0) => tl.fromTo(s, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: dur, ease: E.out, stagger: st }, at);
-      const wipeOut = (s, at, dur = 0.28, st = 0) => tl.fromTo(s, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 100%)", duration: dur, ease: E.in, stagger: st, immediateRender: false }, at);
+      const wipeIn = (s, at, dur = 0.3, st = 0) => tl.fromTo(s, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: dur, ease: E.out, stagger: st }, at);
+      const wipeOut = (s, at, dur = 0.18, st = 0) => tl.fromTo(s, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 100%)", duration: dur, ease: E.in, stagger: st, immediateRender: false }, at);
       // kinetic type: masked words rise in (and leave upward)
-      const kin = (s, at, st = 0.05, dur = 0.6) => tl.fromTo(q(s + " .kw"), { yPercent: 110 }, { yPercent: 0, duration: dur, ease: E.out, stagger: st }, at);
-      const kout = (s, at, st = 0.03, dur = 0.32) => tl.fromTo(q(s + " .kw"), { yPercent: 0 }, { yPercent: -110, duration: dur, ease: E.in, stagger: st, immediateRender: false }, at);
+      const kin = (s, at, st = 0.05, dur = 0.3) => tl.fromTo(q(s + " .kw"), { yPercent: 110 }, { yPercent: 0, duration: dur, ease: E.out, stagger: st }, at);
+      const kout = (s, at, st = 0.03, dur = 0.18) => tl.fromTo(q(s + " .kw"), { yPercent: 0 }, { yPercent: -110, duration: dur, ease: E.in, stagger: st, immediateRender: false }, at);
       // typed value: one character every cps seconds; untype removes them last-first
       const type = (s, at, cps = 0.04) => tl.fromTo(q(s + " .kw"), { yPercent: 105 }, { yPercent: 0, duration: 0.16, ease: E.out, stagger: cps }, at);
       const untype = (s, at, cps = 0.03) => tl.fromTo(q(s + " .kw"), { yPercent: 0 }, { yPercent: 105, duration: 0.12, ease: E.in, stagger: { each: cps, from: "end" }, immediateRender: false }, at);
       // label plate: the frame wipes in, the name rises in its mask (a swapPlate's second name stays below until swapName)
-      const plateIn = (s, at, dur = 0.5) => { wipeIn(s, at, dur); tl.fromTo(s + " .pw:not([data-swap-b])", { yPercent: 110 }, { yPercent: 0, duration: dur, ease: E.out }, at + 0.1); };
-      const away = (s, at, dy = -24, dur = 0.3, st = 0) => tl.fromTo(s, { y: 0, opacity: 1 }, { y: dy, opacity: 0, duration: dur, ease: E.in, stagger: st, immediateRender: false }, at);
+      const plateIn = (s, at, dur = 0.3) => { wipeIn(s, at, dur); tl.fromTo(s + " .pw:not([data-swap-b])", { yPercent: 110 }, { yPercent: 0, duration: dur, ease: E.out }, at + 0.1); };
+      const away = (s, at, dy = -24, dur = 0.18, st = 0) => tl.fromTo(s, { y: 0, opacity: 1 }, { y: dy, opacity: 0, duration: dur, ease: E.in, stagger: st, immediateRender: false }, at);
       // parallax plane: a group drifts against the camera, a few px, settling with it (never longer than SETTLE)
       const drift = (s, at, dur, dy, dx = 0) => tl.fromTo(s, { x: 0, y: 0 }, { x: dx, y: dy, duration: Math.min(dur, ${SETTLE}), ease: E.cam }, at);
       // data pulse (pulse() in the lib): the segment runs the tube start -> end at an even pace
@@ -730,20 +730,20 @@ const HELPERS = `
       // a CSS blur filter value of n px (the explainer transitions blur as they move; motion only, never a resting look)
       const BL = (n) => "blur(" + n + "px)";
       // component entrance (XR.enter): fade + scale 0.95 + rise + blur 12 -> sharp, E.out. For drawn windows, cards,
-      // tag rows and readouts that arrive on their word. o = { y (60), s (0.95), d (0.5), blur (12), stagger }
+      // tag rows and readouts that arrive on their word. o = { y (60), s (0.95), d (0.3), blur (12), stagger }
       const enter = (s, at, o = {}) => tl.fromTo(s, { opacity: 0, y: o.y == null ? 60 : o.y, scale: o.s || 0.95, filter: BL(o.blur == null ? 12 : o.blur) },
-        { opacity: 1, y: 0, scale: 1, filter: BL(0), duration: o.d || 0.5, ease: E.out, stagger: o.stagger || 0, transformOrigin: "50% 50%" }, at);
+        { opacity: 1, y: 0, scale: 1, filter: BL(0), duration: o.d || 0.3, ease: E.out, stagger: o.stagger || 0, transformOrigin: "50% 50%" }, at);
       // component exit (XR.exit): fade + scale down + blur, E.in, about 40% of an entrance; overlap the next entrance
       const exit = (s, at, o = {}) => tl.fromTo(s, { opacity: 1, scale: 1, y: 0, filter: BL(0) },
         { opacity: 0, scale: o.s || 0.95, y: o.y || 0, filter: BL(o.blur == null ? 12 : o.blur), duration: o.d || 0.2, ease: E.in, stagger: o.stagger || 0, transformOrigin: "50% 50%", immediateRender: false }, at);
-      // list rows and small parts (XR.rows): a 16px rise with a light blur, staggered 0.07
-      const rows = (s, at, o = {}) => enter(s, at, { y: 16, s: 1, d: 0.35, blur: 8, stagger: 0.07, ...o });
+      // list rows and small parts (XR.rows): a 16px rise with a light blur, staggered 0.06
+      const rows = (s, at, o = {}) => enter(s, at, { y: 16, s: 1, d: 0.25, blur: 8, stagger: 0.06, ...o });
       // text or a label blurs in where it stands (XR.blur), no move; stagger 0.067 across several
       const blurIn = (s, at, o = {}) => tl.fromTo(s, { opacity: 0, filter: BL(o.blur || 8) }, { opacity: 1, filter: BL(0), duration: o.d || 0.2, ease: E.out, stagger: o.stagger == null ? 0.067 : o.stagger }, at);
       // chips, tags, badges, checks (XR.pop) as a blur pop: scale 0.6 -> 1 with a blur, E.out (the reel bans
-      // overshoot, so no back.out spring); o = { from (0.6), d (0.32), stagger }
+      // overshoot, so no back.out spring); o = { from (0.6), d (0.22), stagger }
       const bpop = (s, at, o = {}) => tl.fromTo(s, { opacity: 0, scale: o.from || 0.6, filter: BL(8) },
-        { opacity: 1, scale: 1, filter: BL(0), duration: o.d || 0.32, ease: E.out, stagger: o.stagger || 0, transformOrigin: "50% 50%" }, at);
+        { opacity: 1, scale: 1, filter: BL(0), duration: o.d || 0.22, ease: E.out, stagger: o.stagger || 0, transformOrigin: "50% 50%" }, at);
       // swap one element for another on the same spot (XR.swap): the old blurs out, the new blurs in 0.08 s later
       const swap = (a, b, at) => {
         tl.fromTo(a, { opacity: 1, filter: BL(0) }, { opacity: 0, filter: BL(8), duration: 0.14, ease: E.in, immediateRender: false }, at);
@@ -761,26 +761,52 @@ const HELPERS = `
       const whipOut = (p, at, o = {}) => tl.fromTo(o.sel || "#" + p + "-lift", { y: 0, scaleY: 1, opacity: 1, filter: BL(0) },
         { y: o.y || -300, scaleY: 1.6, opacity: 0, filter: BL(18), duration: 0.18, ease: E.in, transformOrigin: "50% 50%", immediateRender: false }, at);
       // world flip, in side (XR.whipInScene): the scene lands from below out of the smear: y 70, scaleY 1.3, blur 12
-      // -> rest, 0.5 s E.out. Call at 0.02 (with flash at 0). o.sel = one element instead of the whole scene.
+      // -> rest, 0.35 s E.out. Call at 0.02 (with flash at 0). o.sel = one element instead of the whole scene.
       const whipIn = (p, at, o = {}) => tl.fromTo(o.sel || "#" + p + "-lift", { y: o.y || 70, scaleY: 1.3, opacity: o.fade === false ? 1 : 0, filter: BL(12) },
-        { y: 0, scaleY: 1, opacity: 1, filter: BL(0), duration: o.d || 0.5, ease: E.out, transformOrigin: "50% 50%" }, at);
+        { y: 0, scaleY: 1, opacity: 1, filter: BL(0), duration: o.d || 0.35, ease: E.out, transformOrigin: "50% 50%" }, at);
       // the world flip's one-frame mid-grey flash (#8a8a8a over the whole frame; put L.flashLayer(p) in the scene's over)
       const flash = (p, at = 0) => { tl.set("#" + p + "-fx", { opacity: 1 }, at); tl.to("#" + p + "-fx", { opacity: 0, duration: 0.1, ease: E.out }, at + 0.04); };
       // focus pull, out side (XR.focusOut): the scene blurs and grows a touch as it fades (scale 1.06, blur 14,
       // 0.35 s E.in). For a cut between two unrelated pictures in the same world (a 2D scene into a screenshot or 3D).
       const focusOut = (p, at, o = {}) => tl.fromTo(o.sel || "#" + p + "-lift", { opacity: 1, scale: 1, filter: BL(0) },
         { opacity: 0, scale: o.s || 1.06, filter: BL(o.blur || 14), duration: o.d || 0.35, ease: E.in, transformOrigin: "540px 805px", immediateRender: false }, at);
-      // focus pull, in side (XR.focusIn): the next scene comes into focus from scale 0.94 and blur 14, 0.45 s E.out
+      // focus pull, in side (XR.focusIn): the next scene comes into focus from scale 0.94 and blur 14, 0.3 s E.out
       const focusIn = (p, at = 0, o = {}) => tl.fromTo(o.sel || "#" + p + "-lift", { opacity: 0, scale: o.s || 0.94, filter: BL(o.blur || 14) },
-        { opacity: 1, scale: 1, filter: BL(0), duration: o.d || 0.45, ease: E.out, transformOrigin: "540px 805px" }, at);
+        { opacity: 1, scale: 1, filter: BL(0), duration: o.d || 0.3, ease: E.out, transformOrigin: "540px 805px" }, at);
       // zoom into an object (the explainer's "going inside a thing"): the scene's .lift scales up about the object
       // (pt = its centre in .lift px) until it fills the frame, blurring and fading out, 0.4 s E.in. The next
       // scene opens with zoomFrom. o = { k (3.2), d (0.4), blur (10) }
       const zoomInto = (p, at, pt, o = {}) => tl.fromTo("#" + p + "-lift", { scale: 1, opacity: 1, filter: BL(0) },
         { scale: o.k || 3.2, opacity: 0, filter: BL(o.blur || 10), duration: o.d || 0.4, ease: E.in, transformOrigin: pt[0] + "px " + pt[1] + "px", immediateRender: false }, at);
-      // the inside emerges: the next scene grows out of the zoom from scale 0.86 and a blur, 0.5 s E.out (call at 0)
+      // the inside emerges: the next scene grows out of the zoom from scale 0.86 and a blur, 0.35 s E.out (call at 0)
       const zoomFrom = (p, at = 0, o = {}) => tl.fromTo("#" + p + "-lift", { scale: o.s || 0.86, opacity: 0, filter: BL(o.blur || 10) },
-        { scale: 1, opacity: 1, filter: BL(0), duration: o.d || 0.5, ease: E.out, transformOrigin: (o.pt ? o.pt[0] + "px " + o.pt[1] + "px" : "540px 805px") }, at);`;
+        { scale: 1, opacity: 1, filter: BL(0), duration: o.d || 0.35, ease: E.out, transformOrigin: (o.pt ? o.pt[0] + "px " + o.pt[1] + "px" : "540px 805px") }, at);
+      // move list (DESIGN.md 0.2): whip-off. What leaves whips off sideways with a heavy horizontal blur, 0.16 s E.in
+      // (4-6 frames). Pair it with pushIn on what stays. o = { dir (-1 = left), x (700), d (0.16), blur (24) }
+      const whipOff = (s, at, o = {}) => tl.fromTo(s, { x: 0, opacity: 1, filter: BL(0) },
+        { x: (o.dir || -1) * (o.x || 700), opacity: 0, filter: BL(o.blur || 24), duration: o.d || 0.16, ease: E.in, stagger: o.stagger || 0, immediateRender: false }, at);
+      // move list: push-in. The scene's .lift pushes toward pt (in .lift px) up to 1.3x, E.cam, then holds there.
+      // o = { s (1.15, capped at 1.3), d (0.45), from (1) }. Not on a scene that also zooms or whips its .lift at the same time.
+      const pushIn = (p, at, pt, o = {}) => tl.fromTo("#" + p + "-lift", { scale: o.from || 1 },
+        { scale: Math.min(o.s || 1.15, 1.3), duration: o.d || 0.45, ease: E.cam, transformOrigin: pt[0] + "px " + pt[1] + "px", immediateRender: false }, at);
+      // move list: scale dive. One continuous zoom through nested levels: levels = selectors, outermost first, each
+      // drawn at rest at its own size and centred on its parent's focus point pts[i] (in .lift px). Level i grows by k
+      // about pts[i] while level i+1 grows from 1/k to 1 and fades in at that point, so the zoom never stops or cuts.
+      // o = { step (0.4 per level), k (4), back (true = pull-out: the same path reversed) }. No blur, no fade to black.
+      const scaleDive = (levels, pts, at, o = {}) => {
+        const k = o.k || 4, st = o.step || 0.4, n = levels.length - 1;
+        for (let j = 0; j < n; j++) {
+          const i = o.back ? n - 1 - j : j, t = at + j * st, a = levels[i], b = levels[i + 1], org = pts[i][0] + "px " + pts[i][1] + "px";
+          const ez = j === 0 && n > 1 ? E.in : j === n - 1 ? E.out : "none";
+          if (!o.back) {
+            tl.fromTo(a, { scale: 1, opacity: 1 }, { scale: k, opacity: 0, duration: st, ease: ez, transformOrigin: org, immediateRender: false }, t);
+            tl.fromTo(b, { scale: 1 / k, opacity: 0 }, { scale: 1, opacity: 1, duration: st, ease: ez, transformOrigin: org }, t);
+          } else {
+            tl.fromTo(b, { scale: 1, opacity: 1 }, { scale: 1 / k, opacity: 0, duration: st, ease: ez, transformOrigin: org, immediateRender: false }, t);
+            tl.fromTo(a, { scale: k, opacity: 0 }, { scale: 1, opacity: 1, duration: st, ease: ez, transformOrigin: org }, t);
+          }
+        }
+      };`;
 // HELPERS as it goes into every scene: the comment lines dropped (HyperFrames' lint warns above 300 lines a
 // composition, and every scene carries the helpers). api.mjs documents the helpers from HELPERS' comments.
 const HELPERS_RUN = HELPERS.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
