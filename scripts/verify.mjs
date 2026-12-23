@@ -1,5 +1,5 @@
-// Step 10. Build scenes, run the strict check, and snapshot scenes for side-by-side review with v3.
-// Usage: node verify.mjs <projectDir> [--changed] [--dense] [--cuts] [--review] [--scenes 05,11] [--small] [--infos] [--allow-sparse-open]
+// Step 10. Build scenes, run the strict check, and snapshot scenes for review against DESIGN.md.
+// Usage: node verify.mjs <projectDir> [--changed] [--dense] [--cuts] [--still] [--review] [--scenes 05,11] [--small] [--infos] [--allow-sparse-open]
 // With no snapshot flag it is build + check + frame-0 only (the fast loop when a fix only needs the check to pass;
 // --no-snap is still accepted and means the same).
 // --changed (the fix loop's re-check): snapshots only the scenes whose source changed since their last sheet: the
@@ -15,8 +15,8 @@
 // (src: file:line), the known fix for its rule, and "⟳ round N" when the same finding survived the last fix.
 // Every finding is also written to snaps/findings.json. --infos adds the info findings.
 // A cold first load that hits "Navigation timeout" is retried once with a longer timeout.
-// --review adds the scene midpoints + one CTA end frame in snaps/review/ (off by default since the BatteryHub reel:
-// the dense sheets show the same frames and more, so reading both only cost tokens). --dense takes a frame every 0.6 s per scene and
+// --review adds the scene midpoints + one CTA end frame in snaps/review/ (off by default: the dense sheets show the
+// same frames and more, so reading both only costs tokens). --dense takes a frame every 0.6 s per scene and
 // one contact sheet per scene: snaps/dense/<scene-id>.jpg (index.md lists each sheet's times), so after a fix only
 // that scene's sheet needs looking at. --cuts adds one row of frames across every cut: snaps/cuts/NN-NN.jpg, framed
 // on the handoff's t0 .. land when _plan.cjs has one, else around the scene start (implode, hold cut, fade).
@@ -25,6 +25,10 @@
 // Frame-0 check (DESIGN.md 6.0): after the check, one snapshot at 0.5 s; at least 1.5% of the field (x 24-1056,
 // y 270-1340) must be line work (luma > 110), so the hook's main object is on screen by then. Fails below that.
 // --allow-sparse-open skips the failure (only when the user wants a deliberately empty opening).
+// --still (also part of a full --dense pass): still-frame check (DESIGN.md 0.1). A frame every 0.2 s; the art (the frame
+// without the caption band) is compared frame to frame, and any stretch where nothing changes for longer than 1.2 s is
+// a warning with its scene and times (a hold on a key number may run to 2 s). The CTA scene is not checked (fixed
+// layout). Warnings only: they never block.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -210,7 +214,7 @@ else ok("check clean");
     let lit = 0;
     for (const v of r.stdout) if (v > 110) lit++;
     const pct = r2((100 * lit) / r.stdout.length);
-    const msg = `field ${pct}% drawn at ${AT} s (${path.join(F0, png)}). Reference at 0.5 s: AlterSend 4.2%, GPU Unlock 2.8%, 744B 2.1% opened full; Graphify 0.6%, DeepInfer 0.4% opened on an empty grid.`;
+    const msg = `field ${pct}% drawn at ${AT} s (${path.join(F0, png)}). Reels that open full measure 2-4% at 0.5 s; reels that open on an empty grid measure under 1%.`;
     if (pct >= MIN) ok(`frame-0: ${msg}`);
     else if (has("--allow-sparse-open")) console.log(`  ⚠ frame-0 (allowed by --allow-sparse-open): ${msg}`);
     else {
@@ -265,7 +269,8 @@ function combine(items) {
   });
 }
 const DENSE = has("--dense") || CHANGED;
-const snapAny = has("--review") || DENSE || has("--cuts");
+const STILL = has("--still") || (has("--dense") && !CHANGED && !opt("--scenes"));
+const snapAny = has("--review") || DENSE || has("--cuts") || STILL;
 if (!has("--no-snap") && snapAny) {
   let pick = opt("--scenes");
   if (CHANGED && !pick) {
@@ -348,11 +353,58 @@ if (!has("--no-snap") && snapAny) {
     fs.writeFileSync(path.join(C, "index.md"), index.join("\n") + "\n");
     ok(`cut sheets: ${C} (NN-NN.jpg, times in index.md)`);
   }
+  if (STILL) {
+    // still-frame check (DESIGN.md 0.1): nothing on the art may stay still longer than 1.2 s (a hold on a key number
+    // up to 2 s). Every 0.2 s, the frame above the caption band (y 0-1380), grey and quartered, is compared with the
+    // one before; a step "moves" when more than 0.05% of its pixels change by more than 12 levels.
+    const STEP = 0.2, LIMIT = 1.2, HOLD = 2.0, S = path.join(dir, "snaps/still");
+    fs.rmSync(S, { recursive: true, force: true });
+    fs.mkdirSync(S, { recursive: true });
+    const cta = T.scenes[T.scenes.length - 1];
+    const SS = SC.filter((x) => x !== cta);
+    const ts = [];
+    for (const x of SS) for (let t = x.start + 0.05; t < x.start + x.dur - 0.02; t += STEP) ts.push(r2(t));
+    console.log(`\n── still-frame check: ${ts.length} frames every ${STEP} s (warns on a still stretch over ${LIMIT} s)`);
+    hf(["snapshot", "--at", ts.join(","), "--no-end", "--timeout=30000", "-o", "snaps/still"], { cwd: dir, capture: true });
+    const fr = fs.readdirSync(S).filter((f) => /^frame-\d+-at-[\d.]+s\.png$/.test(f))
+      .map((f) => ({ f: path.join(S, f), t: +f.match(/-at-([\d.]+)s\.png$/)[1] })).sort((a, b) => a.t - b.t);
+    const grey = (f) => {
+      const r = spawnSync("ffmpeg", ["-v", "error", "-i", f, "-frames:v", "1", "-vf", "scale=1080:1920,crop=1080:1380:0:0,scale=270:345,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 16 << 20 });
+      return r.status === 0 && r.stdout && r.stdout.length ? r.stdout : null;
+    };
+    const runs = [];
+    let prev = null, prevT = null, from = null, scene = null;
+    const close = (t) => { if (from != null && t - from > LIMIT + 1e-6) runs.push({ a: from, b: t, scene }); from = null; };
+    for (const { f, t } of fr) {
+      const sc = SS.find((x) => t >= x.start && t < x.start + x.dur);
+      const g = grey(f);
+      if (!g) continue;
+      const cont = prev && prev.length === g.length && sc === scene && t - prevT < STEP * 1.6;
+      if (cont) {
+        let n = 0;
+        for (let i = 0; i < g.length; i++) if (Math.abs(g[i] - prev[i]) > 12) n++;
+        if (n > g.length * 0.0005) close(prevT);
+        else if (from == null) from = prevT;
+      } else close(prevT ?? t);
+      prev = g; prevT = t; scene = sc;
+      if (!cont) from = null;
+    }
+    close(prevT);
+    if (!runs.length) ok(`still-frame check: nothing on the art stays still longer than ${LIMIT} s`);
+    else {
+      console.log(`  ⚠ ${runs.length} still stretch(es) over ${LIMIT} s (DESIGN.md 0.1):`);
+      for (const r of runs) {
+        const d = r2(r.b - r.a);
+        console.log(`    ${r.scene ? r.scene.id : "?"}  ${r.a}-${r.b} s  still ${d} s${d <= HOLD ? " (fine only if it is a hold on a key number)" : ""}`);
+      }
+      console.log("    Fix: add a move, a push-in or the next beat inside the stretch, or end the beat sooner (move list, DESIGN.md 0.2).");
+    }
+    fs.writeFileSync(path.join(S, "index.md"), ["# Still stretches over 1.2 s", "", ...runs.map((r) => `- ${r.scene ? r.scene.id : "?"} ${r.a}-${r.b}s (${r2(r.b - r.a)} s)`)].join("\n") + "\n");
+  }
   saveState();
   if (want && made.length) {
     const R = combine(made);
     console.log(`\n── this round in ${R.length} image(s); read ${R.length > 1 ? "these" : "this"}, not the separate sheets:`);
     for (const r of R) console.log(`  ${r.out}  (top to bottom: ${r.labels.join(", ")})`);
   }
-  if (has("--review")) console.log(`compare against the v3 golden frames:\n  ${path.join(SKILL, "references/golden/contact-sheet-1.jpg")}\n  ${path.join(SKILL, "references/golden/contact-sheet-2.jpg")}`);
 } else saveState();
