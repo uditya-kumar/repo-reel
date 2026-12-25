@@ -17,6 +17,8 @@ skill reads it. Use it only to understand why a rule exists before changing it.
 - **Karaoke captions** replaced plate captions in November 2026.
 - **Mass objects, drop dust, frame swap and frame drop** were added in December 2026; drop dust with no bounce and
   the default CTA became fixed in every reel.
+- **Scenes from the storyboard's drawing code**, `compare.mjs` and the **thumbnail** step were added on 2026-12-24 from the
+  Obs Lite reel, where importing the storyboard's functions made all its frames match; covers follow wlinux and framerust.
 - **Lit tier** was added in December 2026 (`kit/scripts/lib/lit.cjs`, `kit/examples/lit/`); the coloured floor
   outline under a subject was tried and removed.
 - **Opening data.** The 0–12 s rules (hook object on screen by 0.5 s, no dense page before about 12 s) came from

@@ -6,6 +6,9 @@ this file shows how they fit together. Open a past reel's scene only for a move 
 
 ## 0. Before the first scene
 
+- **The storyboard's drawing code is the source of every object** (WORKFLOW.md 6.0): a carried object is one exported piece of
+  `storyboard/make-storyboard.cjs`, and both scenes draw it with the same call. The shared modules below are only for motion
+  numbers and for objects the storyboard builds with the kit's helpers.
 - **Write the shared modules first.** List the joins in `direction.md`'s join table: every object that is carried across a
   cut (a window, a header, a panel, a set of lanes) gets one builder in `scripts/scenes/_<name>.cjs` and one set of numbers
   in `_plan.cjs`, used by both scenes, so the receiving scene opens on the exact last frame. Extracting them after the
@@ -30,6 +33,20 @@ module.exports = { ...P, rest, WF };
 ```
 
 ## 2. Scene skeleton
+
+With the storyboard's pieces (every reel; the loader's functions are in the header of `scripts/lib/board.cjs`):
+
+```js
+module.exports = (L, s) => {
+  const B = require("../lib/board.cjs")(s), { SB, Y } = B;
+  const html = Y("win", SB.win()) + Y("cap", SB.capFrame(58, 270, 964, 542), { hidden: true });
+  B.ft("win", { y: -860 }, { y: 0 }, 16.1, 0.27)     // H36   reel seconds; at rest = the storyboard frame
+    .on("cap", 16.55);                               // H37
+  return B.done(html);
+};
+```
+
+The plain form, for what the helpers below need (`B.raw()` takes the same lines):
 
 ```js
 // <id>: "<the line>"   In: <the last frame of the scene before>. "<word>": <what happens>. ...

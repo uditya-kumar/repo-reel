@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- The reel's cover (WORKFLOW.md 8.1). Edit T, IMG and hero() below, then: node $S/thumbnail.mjs $P
+     It embeds every "@path" file and the font, and writes thumbnail.html (Export button) and preview.png. -->
+<html><head><meta charset="utf-8"><title>Reel thumbnail</title>
+<style>
+@font-face { font-family: Inter; src: url("@assets/fonts/Inter-var.woff2") format("woff2"); font-weight: 100 900; }
+body { margin: 0; background: #1b1c1f; font-family: Inter, sans-serif; color: #eee; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px; }
+canvas { width: 432px; height: 768px; box-shadow: 0 10px 40px #000; }
+button { font: 700 18px Inter, sans-serif; padding: 12px 26px; border: 0; border-radius: 10px; background: #2f57cf; color: #fff; cursor: pointer; }
+label { font-size: 14px; color: #aaa; }
+</style></head>
+<body data-composition-id="thumbnail" data-width="1080" data-height="1920">
+<canvas id="c" width="1080" height="1920"></canvas>
+<button id="dl">Export PNG (1080×1920)</button>
+<label><input type="checkbox" id="safe"> show 4:5 grid crop (1080×1350)</label>
+<script>
+// ---- this reel ----
+const T = {
+  lines: ["TODO", "HEADLINE"],            // 1 or 2 short lines, what it is
+  pill: "TODO WHY IT'S DIFFERENT",        // the one difference, or null
+  glow: ["#1f47c4", "#101c4a"],           // the product's identity colour, and a dark shade of it
+  tag: null,                              // only when a size or number is a highlight: { big: "8.3 MB", small: "free app", logos: ["windows", "linux"] }
+};
+const IMG = {                             // files of the project, by path
+  hero: "@assets/shots/repo-header.png",
+};
+// the picture under the text; y = where it may start, it must end by y 1620
+function hero(im, y) {
+  shot(im.hero, 60, y, 960, 1620 - y);
+  // then one object that stands out in front of it (the product's tile, a character), overlapping its lower right
+}
+
+// ---- kit ----
+const c = document.getElementById("c"), x = c.getContext("2d"), warn = window.__warn = [];
+const load = (s) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("image didn't load: " + s.slice(0, 60))); i.src = s; });
+const rr = (X, Y, W, H, R) => { x.beginPath(); x.roundRect(X, Y, W, H, R); };
+const txt = (t, X, Y, size, fill, w = 800, align = "center") => {
+  x.font = `${w} ${size}px Inter`; x.textAlign = align; x.textBaseline = "alphabetic"; x.fillStyle = fill; x.fillText(t, X, Y);
+};
+const width = (t, size, w = 800) => { x.font = `${w} ${size}px Inter`; return x.measureText(t).width; };
+// largest size (up to max) at which t fits in width W
+const fit = (t, W, max) => Math.min(max, max * W / width(t, max));
+// a screenshot, whole, in an ink outline with a shadow, centred in the box and kept at its top
+function shot(im, X, Y, W, H) {
+  const k = Math.min(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k, l = X + (W - w) / 2;
+  x.save(); x.shadowColor = "rgba(0,0,0,.75)"; x.shadowBlur = 70; x.shadowOffsetY = 30; x.fillStyle = "#131318"; x.fillRect(l, Y, w, h); x.restore();
+  x.drawImage(im, l, Y, w, h); x.strokeStyle = "#ECEBE6"; x.lineWidth = 3; x.strokeRect(l, Y, w, h);
+}
+function sizeTag(im, cx = 250, cy = 1510) {
+  const { big, small = "", logos = [] } = T.tag, lw = logos.length * 48, s = 38, W = Math.max(330, width(big, 92) + 80, width(small, s, 700) + lw + 70);
+  x.save(); x.translate(cx, cy); x.rotate(-0.09);
+  x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 34; x.shadowOffsetY = 14; x.fillStyle = "#fff"; rr(-W / 2, -92, W, 184, 34); x.fill(); x.shadowColor = "transparent";
+  txt(big, 0, 8, 92, "#111");
+  const l = -(lw + width(small, s, 700)) / 2;
+  logos.forEach((n, i) => x.drawImage(im[n], l + i * 48, 34, 38, 38));
+  txt(small, l + lw, 68, s, "#5b6070", 700, "left");
+  x.restore();
+}
+async function draw() {
+  await Promise.all(["800 100px Inter", "700 40px Inter"].map((f) => document.fonts.load(f)));
+  const im = Object.fromEntries(await Promise.all(Object.entries(IMG).map(async ([k, s]) => [k, await load(s)])));
+  warn.length = 0;
+  x.fillStyle = "#0b0b0e"; x.fillRect(0, 0, 1080, 1920);
+  const g = x.createRadialGradient(540, 1130, 0, 540, 1130, 1150);
+  g.addColorStop(0, T.glow[0]); g.addColorStop(0.45, T.glow[1]); g.addColorStop(1, "#0b0b0e");
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+  // headline: 200 px at most, shrunk to 960 px wide; the first line's caps start just inside the 4:5 crop (y 285)
+  let y = 0;
+  T.lines.forEach((t, i) => {
+    const size = fit(t, 960, i ? 190 : 200);
+    y = i ? y + 24 + size * 0.73 : 325 + size * 0.73;
+    if (size < 130) warn.push(`headline line "${t}" is only ${Math.round(size)} px: shorten it (at most ~10 letters a line)`);
+    txt(t, 540, Math.round(y), size, "#fff");
+  });
+  if (T.lines.length > 2) warn.push("headline has more than 2 lines");
+  if (T.pill) {
+    const size = fit(T.pill, 900, 82), w = width(T.pill, size) + 70;
+    if (size < 56) warn.push(`pill text is only ${Math.round(size)} px: shorten it`);
+    x.fillStyle = "#d3f654"; rr(540 - w / 2, y + 50, w, 124, 22); x.fill();
+    txt(T.pill, 540, y + 112 + size * 0.36, size, "#111"); y += 174;
+  }
+  hero(im, Math.round(y + 70));
+  if (T.tag) sizeTag(im);
+  if (document.getElementById("safe").checked) { x.strokeStyle = "#00e5ff"; x.lineWidth = 4; x.setLineDash([16, 10]); x.strokeRect(2, 285, 1076, 1350); x.setLineDash([]); }
+}
+document.getElementById("safe").onchange = draw;
+document.getElementById("dl").onclick = async () => {
+  const s = document.getElementById("safe"), was = s.checked; s.checked = false; await draw();
+  const a = document.createElement("a"); a.download = "thumbnail.png"; a.href = c.toDataURL("image/png"); a.click();
+  s.checked = was; draw();
+};
+window.__ready = draw();
+</script></body></html>

@@ -6,6 +6,7 @@
 //   reel = script/reel.json (repo facts, cta config)
 // The last scene uses scenes/_cta.cjs unless NN-<id>.cjs exists. Missing scenes render a TODO placeholder.
 // It also writes compositions/bg.html: the grid plus the frame chrome (DESIGN.md 4), replacing the plain grid assemble.mjs wrote.
+// When storyboard/make-storyboard.cjs exports GROUNDS / DEFS (lib/board.cjs), the ground comes from the storyboard instead.
 // Build-time checks (each fails the build with the fix in the message, before any check or snapshot):
 //   - duplicate ids, within a scene or across scenes (a spark and a screen both called p-s0 silently moved the screen);
 //   - declared boxes: a scene may return boxes: [{ id, r: [x, y, w, h], t?: [t0, t1] }] (its main objects and labels in
@@ -17,6 +18,7 @@
 const fs = require("fs");
 const path = require("path");
 const L = require("./lib/reel-lib.cjs");
+const board = require("./lib/board.cjs");
 
 const ROOT = path.join(__dirname, "..");
 const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
@@ -96,6 +98,11 @@ if (todo) console.log(`\n${todo} scene(s) still TODO`);
     if (bad.length) console.log(`⚠ ${bad.length} handoff(s) out of range (warning, not an error): fix them in scripts/scenes/_plan.cjs`);
   }
 }
+// the storyboard's own grounds and shared svg defs (lib/board.cjs)
+const SB = board.load(), GROUNDS = (SB && SB.GROUNDS) || [];
+if (SB) console.log(`storyboard     ${SB.FRAMES.length} frames, ${GROUNDS.length ? `${GROUNDS.length} ground(s)` : "the kit's grid"}`);
+else if (fs.existsSync(path.join(ROOT, "storyboard/make-storyboard.cjs"))) console.log(`! the scenes can't use the storyboard's drawing code yet: ${board.HOW}`);
+GROUNDS.forEach((g, i) => { if (g.light) capLight.push([g.from, i < GROUNDS.length - 1 ? GROUNDS[i + 1].from : timing.total]); });
 // the captions' ground theme: light spans, merged where scenes touch
 {
   const merged = [];
@@ -109,9 +116,12 @@ if (errs.length) {
   process.exit(1);
 }
 
-// bg: the persistent grid (DESIGN.md 4) plus the v5 frame chrome (scene segments)
+// bg: the persistent grid (DESIGN.md 4) plus the v5 frame chrome (scene segments), or the storyboard's grounds
 {
-  const D = timing.total, ch = L.chrome(timing.scenes, D);
+  const D = timing.total, ch = GROUNDS.length ? {
+    html: GROUNDS.map((g, i) => `<div id="bg-gr${i}" style="position:absolute;left:0;top:0;width:1080px;height:1920px;background:${g.css.replace(/"/g, "'")}"></div>`).join("\n      "),
+    anim: GROUNDS.map((g, i) => (i ? `      tl.fromTo("#bg-gr${i}", { opacity: 0 }, { opacity: 1, duration: ${g.fade == null ? 0.3 : Math.max(0.01, g.fade)}, ease: "none" }, ${g.from});` : "")).filter(Boolean).join("\n") + `\n      tl.set({}, {}, ${D});`,
+  } : L.chrome(timing.scenes, D);
   // the grid spans x 24..1056 (wider than the art's 58..1022) and y 170..1310 (raised from 270 in the SmoovPlay reel, so
   // every frame has more room above), with no bottom hairline, so no frame closes round the art (DESIGN.md 4)
   const vx = Array.from({ length: 11 }, (_, i) => (24 + 103.2 * i).toFixed(1));
@@ -128,7 +138,7 @@ if (errs.length) {
   </style>
   <div id="root" data-composition-id="bg" data-start="0" data-duration="${D}" data-width="1080" data-height="1920">
     <div id="bg-paper" class="clip" data-start="0" data-duration="${D}" data-track-index="0">
-      <svg id="bg-grid" viewBox="0 0 1080 1920">${grid}</svg>
+      ${SB && SB.DEFS ? board.assets(SB.DEFS) : ""}${GROUNDS.length ? "" : `<svg id="bg-grid" viewBox="0 0 1080 1920">${grid}</svg>`}
       ${ch.html}
     </div>
   </div>
@@ -141,5 +151,5 @@ ${ch.anim}
   </script>
 </template>
 `);
-  console.log(`bg             ${D}s  grid + frame chrome`);
+  console.log(`bg             ${D}s  ${GROUNDS.length ? "the storyboard's grounds" : "grid + frame chrome"}`);
 }

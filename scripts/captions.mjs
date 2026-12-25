@@ -12,6 +12,8 @@
 // Captions follow the ground: build-scenes.cjs writes assets/js/caption-theme.js (window.__capTheme.light = the
 // absolute time spans a scene declared as a light ground, its capLight), and over those spans the words use
 // inkLight / mutedLight instead of ink / muted, changing colour on the frame the ground changes.
+// "starts": [0, 3.2, 5.2, ...] (reel seconds) sets the groups by hand, one per start: use it when the storyboard already
+// groups the captions its own way, so the reel shows the same groups (WORKFLOW.md 6.0).
 // Writes compositions/captions.html (and an empty caption-theme.js when the project has none yet).
 import fs from "node:fs";
 import path from "node:path";
@@ -54,7 +56,10 @@ units.forEach((u, k) => {
 const nWords = (us) => us.reduce((a, u) => a + u.to - u.from + 1, 0);
 const nChars = (us) => us.reduce((a, u) => a + u.chars, 0) + Math.max(0, us.length - 1);
 const out = [];
-for (const ph of phrases) {
+if (C.starts) {
+  const at = [...C.starts].sort((a, b) => a - b), of = (u) => at.filter((t) => t <= words[u.from].start + 0.02).length;
+  units.forEach((u, i) => { if (!i || of(u) !== of(units[i - 1])) out.push([]); out[out.length - 1].push(u); });
+} else for (const ph of phrases) {
   let k = 1;
   while (k < ph.length && (Math.ceil(nWords(ph) / k) > C.maxWords || nChars(ph) / k > C.maxChars)) k++;
   const target = nChars(ph) / k; let g = [];

@@ -366,7 +366,7 @@ These are worked patterns. A beat may use one, combine two, or use a new layout 
 A scene can hold two beats (A then B). The outgoing beat exits in 0.13–0.2s (or whips off) as the next beat enters; the grid stays. In a match-cut reel the outgoing beat clears with exits instead (`kout`, `wipeOut`, `untrim`, `away`), so the morph frame is the last thing standing.
 
 ### 6.1 CTA frame (fixed layout, last scene)
-**Every reel (core rule 7):** the CTA scene is `L.ctaScene` (or `L.ctaCut`) exactly as the kit builds it. Add nothing to it: no product logo landing, no bookend props, glints, blinks or other extra effects. The only thing a scene file may add is the transition in (`flash` + `whipIn`, `zoomFrom`, `seedIn`) from the previous scene.
+**Every reel (core rule 7):** the CTA scene is `L.ctaScene` (or `L.ctaCut`) exactly as the kit builds it. Add nothing to it: no product logo landing, no bookend props, glints, blinks or other extra effects. (A storyboard the user hands over with its own CTA is followed as drawn: WORKFLOW.md 6.0.) The only thing a scene file may add is the transition in (`flash` + `whipIn`, `zoomFrom`, `seedIn`) from the previous scene.
 
 The CTA line comes from `/repo-script` and is always `Comment "{KEYWORD}" and I'll DM you the GitHub repo link!`, spoken once as the last line. **Comment mode is the default** (`reel.json` → `cta.mode`, default `"comment"`).
 - Repo page screenshot, full field width (x 58, 964px wide, top ≈ 370), ink outline only.

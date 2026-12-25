@@ -11,9 +11,10 @@ const SC = 0.5;                          // frame thumbnail scale
 
 // ---------- frame pieces (frame coordinates) ----------
 const grid = () => {
+  // the same lines build-scenes.cjs writes into bg.html
   let g = "";
-  for (let i = 0; i < 11; i++) { const x = 58 + 96.4 * i; g += `<line x1="${x}" y1="305" x2="${x}" y2="1305" stroke="${T.grid}" stroke-width="2"/>`; }
-  return g + `<line x1="58" y1="800" x2="1022" y2="800" stroke="${T.grid}" stroke-width="2"/>`;
+  for (let i = 0; i < 11; i++) { const x = (24 + 103.2 * i).toFixed(1); g += `<line x1="${x}" y1="170" x2="${x}" y2="1310" stroke="${T.grid}" stroke-width="1.5"/>`; }
+  return g + `<line x1="24" y1="800" x2="1056" y2="800" stroke="${T.grid}" stroke-width="1.5"/>`;
 };
 // the karaoke caption as it stands at a key frame (DESIGN.md 8): words up to `active` are shown (later ones haven't
 // appeared yet), `active` is bold white, earlier words muted grey; `kw` (a word of the group) wears the lime selection box
@@ -71,14 +72,29 @@ const zoomRect = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height
 const ann = (inner) => `<svg class="art" viewBox="0 0 1080 1920" style="z-index:5"><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${PINK}"/></marker></defs>${inner}</svg>`;
 
 // ---------- page ----------
-// key frame f = { k: "A", t: "2.8", cap: "caption words", act: "newest word", kw: "keyword with the lime box" (optional), body: html, ann: svg }
-const frame = (f) => `<div class="fr"><div class="fi"><div class="sc">${svg(grid())}${f.body}${caption(f.cap, f.act, f.kw)}${f.ann ? ann(f.ann) : ""}</div></div>` +
+// everything a frame shows except the pink notes; at = reel seconds (the scene bars of bg.html fill up to it)
+const bars = (at) => {
+  const f = path.join(__dirname, "../script/timing.json");
+  if (at == null || !fs.existsSync(f)) return "";
+  const tm = JSON.parse(fs.readFileSync(f, "utf8"));
+  let h = L.chrome(tm.scenes, tm.total).html;
+  tm.scenes.forEach((s, i) => { h = h.replace(`id="bg-sg${i}" `, "").replace("scaleX(0)", s.start + 0.45 <= at ? "scaleX( 1)" : "scaleX( 0)"); });
+  return h;
+};
+const art = (f) => `${svg(grid())}${bars(f.at)}${f.body}${caption(f.cap, f.act, f.kw)}`;
+// the FRAMES export that scripts/lib/board.cjs and compare.mjs read: every key frame of every scene (each needs `at`)
+const frames = (scenes) => scenes.flatMap((s) => [s.a, s.b, ...(s.more || [])]).map((f) => {
+  if (typeof f.at !== "number") throw new Error(`storyboard frame ${f.k} @ ${f.t}: give it at: <reel seconds>`);
+  return { t: f.at, html: art(f) };
+});
+// key frame f = { k: "A", t: "2.8" (scene seconds, the label), at: 14.36 (reel seconds), cap: "caption words", act: "newest word", kw: "keyword with the lime box" (optional), body: html, ann: svg }
+const frame = (f) => `<div class="fr"><div class="fi"><div class="sc">${art(f)}${f.ann ? ann(f.ann) : ""}</div></div>` +
   `<div class="ft"><b>${f.k}</b> @ ${f.t}s &nbsp;·&nbsp; “${f.act}”</div></div>`;
-// scene s = { n, name, t, vo, a, b, steps: [html], out, assets, strip?: [[shot path under assets/shots/, label]] }
+// scene s = { n, name, t, vo, a, b, more?: [frames], steps: [html], out, assets, strip?: [[shot path under assets/shots/, label]] }
 const card = (s) => `<section class="card">
   <div class="head"><span class="num">${s.n}</span><span class="nm">${s.name}</span><span class="tm">${s.t} s</span></div>
   <div class="body">
-    <div class="frames">${frame(s.a)}${frame(s.b)}</div>
+    <div class="frames">${[s.a, s.b, ...(s.more || [])].map(frame).join("")}</div>
     <div class="notes">
       <div class="vo">“${s.vo}”</div>
       <ol>${s.steps.map((x) => `<li>${x}</li>`).join("")}</ol>
@@ -159,5 +175,5 @@ const write = (dir, p) => {
 module.exports = {
   L, PINK, SHOTS, LOGOS, SC,
   grid, caption, shotWin, shot, agentWin, logoTile, hl, klab, shift, svg, ltube, ntube, lpulse, cubeAt,
-  mk, marr, zoomRect, ann, frame, card, page, write,
+  mk, marr, zoomRect, ann, frame, frames, card, page, write,
 };

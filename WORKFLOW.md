@@ -24,10 +24,11 @@ Read the rest of this file by section (`Read` with offset; the headings are list
 **Phase B · direction** (/reel-direction writes `direction.md`; its `hits.mjs --fix --write` makes `script/hits.json`)
 
 **Phase C · build** (fresh session: read `direction.md`, `script/cues.md`, `kit/PATTERNS.md`; look up helpers with `node $S/api.mjs --show a,b,c`)
-10. Storyboard only if the user wants it (§5).
-11. Write `_plan.cjs` and the shared modules for every carried object first, then the scenes, `node scripts/build-scenes.cjs` every scene or two (§6, PATTERNS.md §0).
-12. `node $S/verify.mjs $P --dense --cuts --small` once. Then the fix loop (§7.0), in a **fresh session**: every finding of a round in one `.patch`, `node $S/patch.mjs $P --verify` (re-checks only the changed scenes, one `snaps/round.jpg` to read).
+10. The storyboard, always: the scenes are made from its drawing code (§5). The project already has one → use it as it is, only add the exports (§5 step 2). None → draw it, show it, wait for the go-ahead.
+11. Write the scenes from the storyboard's own pieces through `scripts/lib/board.cjs`, animating from one storyboard frame to the next (§6.0), `node scripts/build-scenes.cjs` every scene or two (§6, PATTERNS.md §2).
+12. `node $S/verify.mjs $P --dense --cuts --small` once, then `node $S/compare.mjs $P`: every storyboard frame beside the reel's frame at that second; every pair must match (§6.0). Then the fix loop (§7.0), in a **fresh session**: every finding of a round in one `.patch`, `node $S/patch.mjs $P --verify` (re-checks only the changed scenes, one `snaps/round.jpg` to read).
 13. Log every deviation in `direction-deviations.md`, start the preview, give the URL; never render (§8).
+14. Thumbnail, once the preview is approved or when the user asks: `thumbnail/template.txt`, then `node $S/thumbnail.mjs $P` (§8.1).
 
 ---
 
@@ -68,7 +69,8 @@ node $S/intake.mjs $P                             # → research/repo.json, READ
     research/      repo.json, README.md, images.json, facts.md (step 1)
     script/        reel.json, lines.json (steps 1–2)
     assets/        audio/ (step 3), shots/ + shots/site/ (step 4), logos/ (step 4), fonts, js
-    storyboard/    storyboard-lib.cjs (kit) + make-storyboard.cjs → storyboard.htm → storyboard.png (step 5)
+    storyboard/    storyboard-lib.cjs (kit) + make-storyboard.cjs → storyboard.htm → storyboard.png (step 5); the scenes import its pieces
+    thumbnail/     template.txt (kit) → thumbnail.html + preview.png (step 8.1)
     scripts/       lib/reel-lib.cjs, build-scenes.cjs, scenes/*.cjs (step 6)
     compositions/  scenes/*.html, captions.html, bg.html (generated: never edit)
     snaps/         review/ and dense/ snapshots and contact sheets (step 7)
@@ -191,24 +193,60 @@ If the MCP isn't connected (no `mcp__thesvg__*` tools), tell the user so they ca
 2. Give the user a short inventory table: file → what it shows → the beat it suits. Add one line on what you skipped and why. Screenshots the user drops in (their own app windows) are welcome, but look at what's in them: name any personal data (their own code, folder or file names, emails, tokens) in the table and get an OK before a scene uses it.
 3. Plan for motion while you capture: a screen that will zoom needs pixels to spare (capture at DPR 2–4 so a 1.6× zoom stays sharp), and a beat that tours several tools wants one real shot per tool, so they can push through one window (`fitShot` fills the window's width, or `"cover"` for a wide or short shot). Note the source-pixel rects of the regions a trim box or zoom will ring while you look at each image; `L.regionOf()` turns them into shot px later. Then go on to step 5, the storyboard (there's no gate here, unless the user asked you to stop after the assets).
 
-## 5. Storyboard → `storyboard/storyboard.png` (check with the user before building)
+## 5. Storyboard → `storyboard/storyboard.png` (every reel; check with the user before building)
+
+**Every reel has a storyboard, because its drawing code is what the scenes are made of** (§6.0). When the project already has one (the user handed it over, or it was approved earlier), it is approved: don't redraw it or ask again, do only step 2 below and go to step 6.
 
 **When the project has a direction brief** (`$P/direction.md`, written by /reel-direction), it is the plan, and the storyboard draws it rather than inventing a new one. First run `node ~/.claude/skills/reel-direction/scripts/hits.mjs $P --write`: it checks the brief's hit list against the voice and writes `script/hits.json` (every hit's id, time, frame, element, move and numbers). If it reports errors, fix them in the brief (they are the brief's, not the build's) before drawing anything. The storyboard's steps then quote the brief's hit ids.
 
 Run this right after the assets (step 4): the timings, the word cues and the real pictures are all known now, so the whole reel can be planned on paper before any scene code exists. The storyboard is how the user and you agree on the reel; step 6 builds exactly what it shows.
 
-1. Write `$P/storyboard/make-storyboard.cjs`. It `require`s `./storyboard-lib.cjs` (copied by `scaffold`; don't rewrite it). The lib gives you the whole page and its CSS (`write(dir, p)` builds the header, the scene cards and the legend from one data object, shapes documented at `card` and `page`), the frame pieces (`grid`, `caption`, `shotWin`, `shot`, `agentWin`, `logoTile`, `hl`, `klab`, `shift`, `svg`, `ltube`, `ntube`, `lpulse`, `cubeAt`) and the pink annotation layer (`mk`, `marr`, `zoomRect`). It re-exports `L` = `../scripts/lib/reel-lib.cjs` (the `T` tokens, `plate`, `stag`, `workspace`, `stopwatch`, `lead`, `hlBox`, `tube`…). Your generator only describes the scenes: `const SB = require("./storyboard-lib.cjs"); SB.write(__dirname, { name, meta, chain, news, scenes });`. If a reel needs a new frame piece, add it to `make-storyboard.cjs` (or to the project's lib copy), not to the kit. `write` saves `storyboard/storyboard.htm` (`.htm`, never `.html`: Studio lints every `.html` in the project as a composition, and the storyboard page fails that lint). Draw every frame at the reel's real coordinates (1080×1920, grid field, caption band, DESIGN.md) with the real screenshots and logos from step 4, then scale it down for the page (`transform: scale(0.5)`). Coordinates you draw here are the ones step 6 uses.
-2. The page (dark, the reel's palette and Inter):
+1. Write `$P/storyboard/make-storyboard.cjs`. It `require`s `./storyboard-lib.cjs` (copied by `scaffold`; don't rewrite it). The lib gives you the whole page and its CSS (`write(dir, p)` builds the header, the scene cards and the legend from one data object, shapes documented at `card` and `page`), the frame pieces (`grid`, `caption`, `shotWin`, `shot`, `agentWin`, `logoTile`, `hl`, `klab`, `shift`, `svg`, `ltube`, `ntube`, `lpulse`, `cubeAt`) and the pink annotation layer (`mk`, `marr`, `zoomRect`). It re-exports `L` = `../scripts/lib/reel-lib.cjs` (the `T` tokens, `plate`, `stag`, `workspace`, `stopwatch`, `lead`, `hlBox`, `tube`…). Your generator only describes the scenes: `const SB = require("./storyboard-lib.cjs"); SB.write(__dirname, { name, meta, chain, news, scenes });`. If a reel needs a new frame piece, add it to `make-storyboard.cjs` (or to the project's lib copy), not to the kit. `write` saves `storyboard/storyboard.htm` (`.htm`, never `.html`: Studio lints every `.html` in the project as a composition, and the storyboard page fails that lint). Draw every frame at the reel's real coordinates (1080×1920, grid field, caption band, DESIGN.md) with the real screenshots and logos from step 4, then scale it down for the page (`transform: scale(0.5)`). The scenes are built from this same code (step 2).
+2. **Make the generator importable, so the scenes can use its code.** Give every piece its own function or const (an object, a window, a label: whatever moves on its own in the reel is its own piece), build each frame only from those pieces, and end the file with:
+   ```js
+   module.exports = { ...pieces,             // everything a scene will need, by name
+     FRAMES,                                 // [{ t: <reel seconds>, html }]: all that is above the ground, caption included, pink notes left out
+     GROUNDS,                                // optional [{ from: 0, css: "<background>", fade: 0.3, light: true }]; leave out for the kit's grid
+     DEFS, CSS };                            // optional: shared <svg><defs>…; page styles the frames inherit, scoped to .sb
+   if (require.main === module) SB.write(__dirname, { … });   // writing the page only when run directly
+   ```
+   With `storyboard-lib.cjs`, give every key frame `at: <reel seconds>` and use `FRAMES: SB.frames(scenes)` (a scene card also takes `more: [frames]` after A and B). A storyboard that came ready-made (its own generator, no lib) gets the same export block and the `require.main` guard, and nothing in its drawing changes. Only a finished page and no generator: write a generator whose pieces are the page's own markup, cut out unchanged.
+3. The page (dark, the reel's palette and Inter):
    - **Header:** the transition chain (every cut and the object that carries it, e.g. `phone → logo tile`), what's **new in this reel** (SKILL.md rule 7: name each new object, pattern or motion primitive and the scene that uses it), and a legend.
    - **One card per scene, in order, one per row:** two key frames **A** and **B**, each labelled with its local time and the word it lands on, the caption drawn in the caption band as it stands then (the newest word bold white, earlier words grey, the keyword in its lime box: `cap`, `act`, `kw`). Beside them: the narration line, numbered motion steps that each name their cue word and time from `words.json` (`On "phone" (4.56) the real phone screenshot rises in…`), the transition out, and the assets used. Use a filmstrip for a scene that pushes several screens through one window.
    - **Annotations in pink (`#FF5FA2`) only:** numbered circles that match the steps, dashed arrows for motion, dashed boxes for zoom regions. Pink never appears in the reel; the legend says so.
-3. Render it with Chrome DevTools MCP: `new_page file:///…/storyboard/storyboard.htm`, `emulate` the viewport to 2640×1400 at DPR 1, `take_screenshot` with `fullPage: true` and `filePath: $P/storyboard/storyboard.png`.
-4. Read the PNG and check it the way step 7 checks the reel: nothing spills out of a frame or a card, no overlaps between objects, plates, labels or markers, screenshots at most 1.6× inside their window, lime under 10%, every step has a cue word. Fix the generator and render again; never patch the HTML.
-5. Show the user the path, one line per scene (the key frames, the motion beats on their words), the transition chain, the new primitives, and anything they should OK (a screenshot with personal data, an upscaled image). **Wait for their go-ahead.** Apply their edits in the generator, re-render, and show it again. Then go on to step 6.
+4. Render it with Chrome DevTools MCP: `new_page file:///…/storyboard/storyboard.htm`, `emulate` the viewport to 2640×1400 at DPR 1, `take_screenshot` with `fullPage: true` and `filePath: $P/storyboard/storyboard.png`.
+5. Read the PNG and check it the way step 7 checks the reel: nothing spills out of a frame or a card, no overlaps between objects, plates, labels or markers, screenshots at most 1.6× inside their window, lime under 10%, every step has a cue word. Fix the generator and render again; never patch the HTML.
+6. Show the user the path, one line per scene (the key frames, the motion beats on their words), the transition chain, the new primitives, and anything they should OK (a screenshot with personal data, an upscaled image). **Wait for their go-ahead.** Apply their edits in the generator, re-render, and show it again. Then go on to step 6.
 
 ## 6. Build the scenes (creative step: the direction brief sets the look, DESIGN.md is the default where it is silent; drop dust and the CTA are fixed; the layout and motion are yours to design)
 
-Write one file per scene: `$P/scripts/scenes/NN-<id>.cjs` (ids from `timing.json`).
+### 6.0 Scenes come from the storyboard's drawing code (every reel)
+
+At each storyboard time the reel shows that storyboard frame, exactly. So a scene never redraws, retypes or approximates a piece: it imports the storyboard's own functions with `scripts/lib/board.cjs` and adds only the motion between the frames.
+```js
+module.exports = (L, s) => {
+  const B = require("../lib/board.cjs")(s), { SB, Y } = B;      // SB = the storyboard's exports
+  const html = Y("sign", SB.recSign(330)) + Y("lit", SB.recSign(330, 1), { hidden: true });   // one layer per thing that moves on its own
+  B.ft("sign", { y: -700 }, { y: 0 }, 19.25, 0.3)               // H43   times are REEL seconds, as in the storyboard
+    .on("lit", 19.9).off("sign", 19.9);                         // H45
+  return B.done(html);
+};
+```
+- **Method:** for each scene, list its storyboard frames. Split each into the pieces that move separately, one `Y` layer per piece, at the storyboard's coordinates (rest = `x: 0, y: 0, scale: 1`). Tween every layer so that it is at rest in the frame's state at the frame's time; two states of one piece are two layers swapped with `on` / `off`. A match cut starts from the previous scene's last frame, drawn with the same calls.
+- `B.one(html, "div", "name")` / `B.tag(html, "rect", "name")` give an id to the first / every such element inside a piece, so a part of it can move. `B.raw("…")` takes any timeline line or kit helper (`B.t(19.9)` turns reel seconds into the scene's). The builder names are in the file's header.
+- **Something is missing or wrong in a frame?** Change it in `make-storyboard.cjs`, never in the scene: both stay the same. When the user changes a frame in the preview, change the piece there too and re-run the generator.
+- **Ground and shared defs** come from `GROUNDS` and `DEFS`: `build-scenes.cjs` writes them into `bg.html`.
+- **Captions** stay the kit's, set to the storyboard's: keyword colours in `reel.json` → `captions.keywords[].col`, and, when the storyboard groups the words its own way, `captions.starts` (each group's start in reel seconds); then `node $S/captions.mjs $P`.
+- **CTA:** the storyboard draws the kit's default CTA. A ready-made storyboard that draws the CTA itself is followed as drawn; still add nothing to it.
+- **Hidden layers:** use `display`, never `visibility="visible"`, on anything inside a layer (it shows through a hidden parent; the build refuses it). The same `<img>` in two layers of a scene warns as a duplicate: show the second one as a CSS background. Text that is meant to be dim (an unlit sign) trips the contrast check: put `data-layout-ignore` on that text in the storyboard's piece.
+- **Proof:** `node $S/compare.mjs $P` draws every storyboard frame beside the reel at the same second (`snaps/compare/pairs-N.jpg`, storyboard left) and lists the pairs that differ. Look at every sheet: verify passes on a frame that shows the wrong thing. Fix until each pair matches, except changes the user asked for; `--at 2.3,19.5` re-checks single frames.
+
+The rest of this section still holds for what the storyboard leaves open: the motion between frames, eases, guard helpers, checks. Where a pattern below draws an object, that drawing belongs in the storyboard.
+
+### 6.1 The scene file
+
+Write one file per scene: `$P/scripts/scenes/NN-<id>.cjs` (ids from `timing.json`). The plain form, which `B.done()` returns for you:
 ```js
 // scripts/scenes/02-meet.cjs
 module.exports = (L, s, reel) => {
@@ -328,6 +366,18 @@ The fix loop is the most expensive stage of a reel (it can run to well over a hu
 1. `npx --yes hyperframes@0.8.156 preview --background` (from `$P`), then `preview --status`. Give the user the Studio URL (`http://localhost:<port>/#project/<slug>`).
 2. Tell them they can edit directly in Studio. **Stop and wait for their approval.** Apply feedback in the scene files or the script, rebuild, re-verify and refresh. (If the script text changes, re-run `audio.mjs` from `tts`.)
 
+## 8.1 Thumbnail (the reel's cover) **[script: `thumbnail.mjs`]**
+
+`thumbnail/template.txt` (from the kit; an older project gets it on the first run) draws a 1080×1920 canvas. Fill in `T`, `IMG` and `hero()`, then `node $S/thumbnail.mjs $P` writes `thumbnail.html` (with an Export button) and `preview.png`. Read the PNG once, and once more after a change. From top to bottom:
+
+1. **Text on top.** One or two short lines saying what it is, in plain words ("SCREEN / RECORDER", "RUN LINUX / ON ANDROID"): Inter 800, white, capitals, centred, **144–200 px**, as large as fits 960 px wide (the template fits it). Under about 130 px the line is too long: shorten it. About 10 letters a line.
+2. **The difference, in one lime pill** right under it ("70× SMALLER THAN OBS", "WITHOUT ROOT"): Inter 800, **82 px**, `#111` on `#d3f654`, at most about 20 letters. It has to be true and said in the reel.
+3. **Then the image.** The product itself, large (900–1000 px wide), from y ≈ 870 to 1620 at the lowest: the reel's own screenshot or device, showing something colourful and real. One object may stand out in front of it, overlapping its lower right (the app's tile, a character from the reel). No other text, no arrows, no collage.
+4. **The size tag only when the size is a highlight** (a tiny app, very little RAM, a number the script makes a point of). Otherwise leave `tag: null`. It is a white tilted badge at the lower left: the number at 92 px, "free app" and the platform logos at 38 px under it. It mustn't cover the part of the image that explains the product.
+5. **Background: a glow in the product's own colour.** `T.glow` = the identity colour from its logo or UI, deep enough for white text, and a dark shade of the same hue; it fades to `#0b0b0e` at the edges. Used so far: blue `#1f47c4` / `#101c4a` (Obs Lite), purple `#4a24b8` / `#1c1140` (wlinux), rust `#9a3716` / `#35160f` (framerust). A black or white logo: take the reel's accent colour.
+
+Everything that matters stays inside **y 285–1635**, the 4:5 crop the profile grid shows (the page's checkbox draws it).
+
 ## 9. Render (only after an explicit "render it") **[script: `render.mjs`]**
 
 - `node $S/render.mjs $P` → `renders/<slug>.mp4` at 30 fps / standard, then checks 1080×1920, length = total, an audio stream and integrated loudness (−22…−12 LUFS).
@@ -349,7 +399,7 @@ All of them take the project dir as the first argument (except `setup` and `scaf
 | `transcribe.mjs` | Parakeet; cache filled from `models/parakeet/` (links printed if missing), word-count check | wav → `transcript.json` |
 | `align.mjs` | Character-level script↔ASR alignment, line clamping, weak-word report | → `words.json` |
 | `timing.mjs` | Scene slots, total, music split, loudness-matched bed volume, beat grid, word cues | → `timing.json`, `cues.md` |
-| `captions.mjs` | Karaoke captions: blur-in words, bold newest word, lime keyword boxes (`reel.json` → `captions.keywords`); balanced 4 words / 24 chars, two lines over 14 (`reel.json` → `captions` overrides) | → `compositions/captions.html` |
+| `captions.mjs` | Karaoke captions: blur-in words, bold newest word, lime keyword boxes (`reel.json` → `captions.keywords`); balanced 4 words / 24 chars, two lines over 14 (`reel.json` → `captions` overrides; `starts` sets the groups by hand) | → `compositions/captions.html` |
 | `assemble.mjs` | Root index + bg grid | → `index.html`, `compositions/bg.html` |
 | `plan.mjs [--force]` | The `_plan.cjs` stub (a call to `L.plan`); never overwrites without `--force` | `timing.json` → `scripts/scenes/_plan.cjs` |
 | `voice.mjs <file> [--tighten]` | Your own recording instead of Kokoro: copy, (`--tighten`: pauses cut to 0.18 s in the same pass,) the same loudnorm, transcribe, align twice (line spans from the words), `narration.json` `source: user` | recording → `narration.wav`, `narration.json`, `words.json` |
@@ -360,6 +410,8 @@ All of them take the project dir as the first argument (except `setup` and `scaf
 | `logos.mjs <name=slug:variant …> [--ui icons] [--ink #hex]` | thesvg CDN logos with variant fallback, ink copies of one-colour marks, UI icons, the repo icon copied; prints each file's colours | → `assets/logos/`, `assets/icons/` |
 | `crop.mjs <spec> [--clean] [--sheet]` | Bounds-checked ffmpeg crops, size report; `--sheet`: one labelled check sheet `research/_peek-crops.jpg` | `_raw-*.png` → `assets/shots/*.png` (subfolders like `site/` allowed) |
 | `verify.mjs [--changed] [--dense] [--cuts] [--review] [--scenes a,b] [--small] [--infos] [--allow-sparse-open]` | `build-scenes` (+ id and box checks) → direction coverage → `check --strict --json` with a compact report (`src:` lines, known fix, `⟳ round N`) → frame-0 check (≥ 1.5% of the field drawn at 0.5 s); all blocking problems reported together → snapshots only when asked (`--dense`: a frame every 0.6 s, one sheet per scene; `--cuts`: one row of frames across every cut; `--review`: scene midpoints; `--scenes`: only those scenes; `--changed`: only scenes whose source changed, implies `--dense --small`). With `--changed`/`--scenes` the round's sheets are stacked into `snaps/round.jpg`. `--no-snap` is still accepted (the default now) | project → pass/fail (+ `snaps/round.jpg`, `snaps/findings.json`, `snaps/dense/<scene-id>.jpg`, `snaps/cuts/NN-NN.jpg`, `snaps/review/`) |
+| `compare.mjs [--at 2.3,19.5] [--build]` | Every storyboard key frame beside the reel at the same second, with a likeness score; lists the pairs that differ | `make-storyboard.cjs` exports + project → `snaps/compare/pairs-N.jpg` |
+| `thumbnail.mjs` | The cover: embeds the template's files, draws it in headless Chrome, warns about text that is too small | `thumbnail/template.txt` → `thumbnail.html`, `preview.png` |
 | `patch.mjs [patchFile] [--dry] [--keep] [--verify [flags]]` | Every OLD/NEW block of `$P/.patch` (any number of files) checked first, then written; nothing written on any miss (prints the closest line). `--verify` runs `verify.mjs --changed` after (or the flags given) | `.patch` → edited project files |
 | `api.mjs [--check] [--show a,b [--src]]` | Regenerates `kit/API.md` from the kit lib's comments, with each builder's `opts:` (`--check`: fails when it's stale; `setup.mjs` regenerates it then); `--show` prints just the named entries (opts, ids, `--src` their source) | kit lib → `kit/API.md` |
 | `render.mjs [--quality q]` | Render + ffprobe/ebur128 checks | project → `renders/<slug>.mp4` |
