@@ -1,19 +1,17 @@
 // Builds compositions/scenes/*.html for this reel. Run: node scripts/build-scenes.cjs
-// Timing comes from script/timing.json (made by the repo-reel timing script). Each scene's art lives in
-// scripts/scenes/NN-<id>.cjs:  module.exports = (L, s, reel) => ({ lift, svg, html, anim, over?, cam?, fade? })
-//   L    = scripts/lib/reel-lib.cjs (objects, helpers, T tokens)
-//   s    = { id, p, n, line, start, dur, words, at(word, nth) }  -- use s.at("word") for every cue time
-//   reel = script/reel.json (repo facts, cta config)
+// Timing comes from script/timing.json. Each scene's motion lives in scripts/scenes/NN-<id>.cjs:
+//   module.exports = (L, s, reel) => { const B = require("../lib/board.cjs")(s), { SB, Y } = B; ... return B.done(html); }
+//   s = { id, p, n, line, start, dur, words, at(word, nth) }, reel = script/reel.json. The plain return value is
+//   { html, anim, svg?, over?, cam?, fade?, lift?, capLight?, boxes?, overlapOk? }.
 // The last scene uses scenes/_cta.cjs unless NN-<id>.cjs exists. Missing scenes render a TODO placeholder.
-// It also writes compositions/bg.html: the grid plus the frame chrome (DESIGN.md 4), replacing the plain grid assemble.mjs wrote.
-// When storyboard/make-storyboard.cjs exports GROUNDS / DEFS (lib/board.cjs), the ground comes from the storyboard instead.
+// It also writes compositions/bg.html: the storyboard's grounds and shared svg defs.
 // Build-time checks (each fails the build with the fix in the message, before any check or snapshot):
-//   - duplicate ids, within a scene or across scenes (a spark and a screen both called p-s0 silently moved the screen);
-//   - declared boxes: a scene may return boxes: [{ id, r: [x, y, w, h], t?: [t0, t1] }] (its main objects and labels in
-//     .lift coords; L.isoBounds / L.boundsOf help) and overlapOk: [[idA, idB]]. Boxes that overlap while both are on
-//     screen fail, and so do boxes that leave the grid field (x 58..1022, y 170..1305 after the lift).
-//   - a scene with a light ground (lit.cjs ground "page" / "studio") must return capLight: true (the whole scene) or
-//     [[t0, t1], ...] (scene seconds), so the captions switch to dark ink over it.
+//   - duplicate ids, within a scene or across scenes (one of them would silently animate the wrong element);
+//   - declared boxes: a scene may return boxes: [{ id, r: [x, y, w, h], t?: [t0, t1] }] and overlapOk: [[idA, idB]].
+//     Boxes that overlap while both are on screen fail, and so do boxes that leave the field (x 40..1040, y 170..1305).
+//   - a scene with a light ground of its own (lit.cjs ground "page" / "studio") must return capLight: true (the whole
+//     scene) or [[t0, t1], ...] (scene seconds), so the captions switch to dark ink over it. Light GROUNDS of the
+//     storyboard do that by themselves.
 // It also writes assets/js/caption-theme.js from every scene's capLight (read by compositions/captions.html).
 const fs = require("fs");
 const path = require("path");
@@ -43,7 +41,7 @@ function checkIds(sid, html) {
     seen.add(id); ids.set(id, sid);
   }
 }
-// a box's shape as a convex polygon: r = [x, y, w, h] or [[x, y], ...] (L.isoHull gives an iso object's silhouette)
+// a box's shape as a convex polygon: r = [x, y, w, h] or [[x, y], ...]
 const poly = (r) => (Array.isArray(r[0]) ? r : [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]]);
 // how far two convex polygons overlap (separating axis test): 0 when apart, else the smallest push that parts them
 function depth(A, B) {
@@ -61,14 +59,23 @@ function checkBoxes(sid, o, lift, dur) {
   const B = (o.boxes || []).map((b) => ({ ...b, P: poly(b.r) })), allowed = new Set((o.overlapOk || []).map((pr) => [...pr].sort().join("|")));
   for (const b of B) {
     const xs = b.P.map((p) => p[0]), ys = b.P.map((p) => p[1] + lift);
-    if (Math.min(...xs) < 57.5 || Math.max(...xs) > 1022.5 || Math.min(...ys) < 169.5 || Math.max(...ys) > 1305.5)
-      errs.push(`${sid}: box "${b.id}" (x ${Math.round(Math.min(...xs))}..${Math.round(Math.max(...xs))}, y ${Math.round(Math.min(...ys))}..${Math.round(Math.max(...ys))} after lift ${lift}) leaves the grid field x 58..1022, y 170..1305`);
+    if (Math.min(...xs) < 39.5 || Math.max(...xs) > 1040.5 || Math.min(...ys) < 169.5 || Math.max(...ys) > 1305.5)
+      errs.push(`${sid}: box "${b.id}" (x ${Math.round(Math.min(...xs))}..${Math.round(Math.max(...xs))}, y ${Math.round(Math.min(...ys))}..${Math.round(Math.max(...ys))} after lift ${lift}) leaves the field x 40..1040, y 170..1305`);
   }
   for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
     const a = B[i], b = B[j], ta = a.t || [0, dur], tb = b.t || [0, dur];
     if (allowed.has([a.id, b.id].sort().join("|")) || Math.min(ta[1], tb[1]) <= Math.max(ta[0], tb[0])) continue;
     const d = depth(a.P, b.P);
     if (d > 2) errs.push(`${sid}: boxes "${a.id}" and "${b.id}" overlap (by ${Math.round(d)} px) while both are on screen (move one, or list the pair in overlapOk if it is meant)`);
+  }
+}
+// the kit's fixed CTA already does what the direction's CTA hits ask: list their ids in _cta.cjs for the coverage check
+{
+  const c = timing.scenes[timing.scenes.length - 1], f = path.join(SRC, "_cta.cjs"), hf = path.join(ROOT, "script/hits.json");
+  if (!fs.existsSync(path.join(SRC, `${c.id}.cjs`)) && fs.existsSync(hf)) {
+    const ids = JSON.parse(fs.readFileSync(hf, "utf8")).hits.filter((h) => h.t >= c.start - 0.001).map((h) => h.id), src = fs.readFileSync(f, "utf8");
+    const out = src.replace(/\n\/\/ built by the kit: .*/g, "").trimEnd() + (ids.length ? `\n// built by the kit: ${ids.join(" ")}` : "") + "\n";
+    if (out !== src) fs.writeFileSync(f, out);
   }
 }
 timing.scenes.forEach((t, i) => {
@@ -88,19 +95,9 @@ timing.scenes.forEach((t, i) => {
   console.log(`${t.id.padEnd(14)} ${String(t.dur).padStart(5)}s  ${src ? path.basename(src) : "TODO placeholder"}`);
 });
 if (todo) console.log(`\n${todo} scene(s) still TODO`);
-// the cut plan's handoff report (L.plan): every hand's sides and cut fraction, with a fix for any out of range
-{
-  const pf = path.join(SRC, "_plan.cjs");
-  const P = fs.existsSync(pf) ? require(pf) : null;
-  if (P && typeof P.table === "function" && P.report && P.report.length) {
-    console.log(`\n${P.table()}`);
-    const bad = P.report.filter((r) => r.issues.length);
-    if (bad.length) console.log(`⚠ ${bad.length} handoff(s) out of range (warning, not an error): fix them in scripts/scenes/_plan.cjs`);
-  }
-}
 // the storyboard's own grounds and shared svg defs (lib/board.cjs)
-const SB = board.load(), GROUNDS = (SB && SB.GROUNDS) || [];
-if (SB) console.log(`storyboard     ${SB.FRAMES.length} frames, ${GROUNDS.length ? `${GROUNDS.length} ground(s)` : "the kit's grid"}`);
+const SB = board.load(), GROUNDS = SB && SB.GROUNDS && SB.GROUNDS.length ? SB.GROUNDS : [{ from: 0, css: require("./lib/art.cjs").GROUND.dark() }];
+if (SB) console.log(`storyboard     ${SB.FRAMES.length} frames, ${GROUNDS.length} ground(s)`);
 else if (fs.existsSync(path.join(ROOT, "storyboard/make-storyboard.cjs"))) console.log(`! the scenes can't use the storyboard's drawing code yet: ${board.HOW}`);
 GROUNDS.forEach((g, i) => { if (g.light) capLight.push([g.from, i < GROUNDS.length - 1 ? GROUNDS[i + 1].from : timing.total]); });
 // the captions' ground theme: light spans, merged where scenes touch
@@ -116,40 +113,33 @@ if (errs.length) {
   process.exit(1);
 }
 
-// bg: the persistent grid (DESIGN.md 4) plus the v5 frame chrome (scene segments), or the storyboard's grounds
+// bg: the storyboard's grounds, each fading in at its time
 {
-  const D = timing.total, ch = GROUNDS.length ? {
+  const D = timing.total, ch = {
     html: GROUNDS.map((g, i) => `<div id="bg-gr${i}" style="position:absolute;left:0;top:0;width:1080px;height:1920px;background:${g.css.replace(/"/g, "'")}"></div>`).join("\n      "),
-    anim: GROUNDS.map((g, i) => (i ? `      tl.fromTo("#bg-gr${i}", { opacity: 0 }, { opacity: 1, duration: ${g.fade == null ? 0.3 : Math.max(0.01, g.fade)}, ease: "none" }, ${g.from});` : "")).filter(Boolean).join("\n") + `\n      tl.set({}, {}, ${D});`,
-  } : L.chrome(timing.scenes, D);
-  // the grid spans x 24..1056 (wider than the art's 58..1022) and y 170..1310 (raised from 270 in the SmoovPlay reel, so
-  // every frame has more room above), with no bottom hairline, so no frame closes round the art (DESIGN.md 4)
-  const vx = Array.from({ length: 11 }, (_, i) => (24 + 103.2 * i).toFixed(1));
-  const grid = vx.map((x) => `<line x1="${x}" y1="170" x2="${x}" y2="1310" stroke="${L.T.grid}" stroke-width="1.5" />`).join("") +
-    `<line x1="24" y1="800" x2="1056" y2="800" stroke="${L.T.grid}" stroke-width="1.5" />`;
+    anim: GROUNDS.map((g, i) => (i ? `      tl.fromTo("#bg-gr${i}", { opacity: 0 }, { opacity: 1, duration: ${g.fade == null ? 0.13 : Math.max(0.01, g.fade)}, ease: "none" }, ${g.from});` : "")).filter(Boolean).join("\n") + `\n      tl.set({}, {}, ${D});`,
+  };
   fs.writeFileSync(path.join(ROOT, "compositions/bg.html"), `<template>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
   <style>
     @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-var.woff2") format("woff2"); font-weight: 100 900; }
     #root { position: absolute; inset: 0; overflow: hidden; }
     #bg-paper { position: absolute; inset: 0; background: ${L.T.paper}; }
-    #bg-grid { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
-    .km { display: inline-block; overflow: hidden; vertical-align: top; }
   </style>
   <div id="root" data-composition-id="bg" data-start="0" data-duration="${D}" data-width="1080" data-height="1920">
     <div id="bg-paper" class="clip" data-start="0" data-duration="${D}" data-track-index="0">
-      ${SB && SB.DEFS ? board.assets(SB.DEFS) : ""}${GROUNDS.length ? "" : `<svg id="bg-grid" viewBox="0 0 1080 1920">${grid}</svg>`}
+      ${SB && SB.DEFS ? board.assets(SB.DEFS) : ""}
       ${ch.html}
     </div>
   </div>
   <script>
     (function () {
-      const tl = gsap.timeline({ paused: true });${L.HELPERS_RUN}
+      const tl = gsap.timeline({ paused: true });
 ${ch.anim}
       window.__timelines["bg"] = tl;
     })();
   </script>
 </template>
 `);
-  console.log(`bg             ${D}s  ${GROUNDS.length ? "the storyboard's grounds" : "grid + frame chrome"}`);
+  console.log(`bg             ${D}s  grounds`);
 }

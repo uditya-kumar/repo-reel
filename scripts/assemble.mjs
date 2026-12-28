@@ -1,8 +1,9 @@
-// Step 7b. Root index.html + bg.html from script/timing.json (v3 layout: bg track 0, scenes 1, captions 5, voice 10, music 12).
+// Root index.html + bg.html from script/timing.json (bg track 0, scenes 1, captions 5, voice 10, music 12).
 // Usage: node assemble.mjs <projectDir>
 import fs from "node:fs";
 import path from "node:path";
-import { CFG, projectDir, need, rd, ok, fail } from "./_common.mjs";
+import { projectDir, need, rd, ok, fail } from "./_common.mjs";
+import { buildAudio } from "./sfx.mjs";
 
 const dir = projectDir(process.argv[2]);
 const T = rd(need(path.join(dir, "script/timing.json"), "run timing.mjs first"));
@@ -15,8 +16,9 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 const scenes = T.scenes.map((s) =>
   `      <div id="sc-${String(s.n).padStart(2, "0")}" data-composition-id="${s.id}" data-composition-src="compositions/scenes/${s.id}.html" data-start="${s.start}" data-duration="${s.dur}" data-track-index="1" data-width="1080" data-height="1920"></div>`);
-const bgm = T.music.map((m) =>
-  `      <audio id="${m.id}" src="${music}" data-start="${m.start}" data-duration="${m.dur}" data-track-index="12" data-volume="${T.bed.volume}" data-fade-in="${CFG.music.fadeIn}" data-media-start="${m.mediaStart}"></audio>`);
+
+// the music, and the reel's sound effects and music silences if it has a cue list (sfx.mjs)
+const audio = buildAudio(path.resolve(dir), T);
 
 const index = `<!DOCTYPE html>
 <html lang="en">
@@ -44,7 +46,7 @@ ${scenes.join("\n")}
 
       <!-- audio -->
       <audio id="el-voice" src="${T.voice.file}" data-start="0" data-duration="${T.voice.duration}" data-track-index="10" data-volume="1"></audio>
-${bgm.join("\n")}
+${audio.tags}
     </div>
     <script>
       const tl = gsap.timeline({ paused: true });
@@ -54,19 +56,14 @@ ${bgm.join("\n")}
 </html>
 `;
 
-const vx = Array.from({ length: 11 }, (_, i) => (58 + 96.4 * i).toFixed(1));
-const grid = vx.map((x) => `<line x1="${x}" y1="305" x2="${x}" y2="1305" stroke="#24252A" stroke-width="1.5" />`).join("")
-  + `<line x1="58" y1="800" x2="1022" y2="800" stroke="#24252A" stroke-width="1.5" /><line x1="58" y1="1305" x2="1022" y2="1305" stroke="#34363B" stroke-width="1.5" />`;
 const bg = `<template>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
   <style>
     #root { position: absolute; inset: 0; overflow: hidden; }
     #bg-paper { position: absolute; inset: 0; background: #0e0f11; }
-    #bg-grid { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
   </style>
   <div id="root" data-composition-id="bg" data-start="0" data-duration="${D}" data-width="1080" data-height="1920">
     <div id="bg-paper" class="clip" data-start="0" data-duration="${D}" data-track-index="0">
-      <svg id="bg-grid" viewBox="0 0 1080 1920">${grid}</svg>
     </div>
   </div>
   <script>
@@ -77,4 +74,4 @@ const bg = `<template>
 fs.mkdirSync(path.join(dir, "compositions/scenes"), { recursive: true });
 fs.writeFileSync(path.join(dir, "index.html"), index);
 fs.writeFileSync(path.join(dir, "compositions/bg.html"), bg);
-ok(`index.html + bg.html: ${D}s, ${T.scenes.length} scenes, ${T.music.length} music clip(s)`);
+ok(`index.html + bg.html: ${D}s, ${T.scenes.length} scenes, ${audio.clips} music clip(s), ${audio.log.length} sound effect(s)`);

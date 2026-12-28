@@ -1,4 +1,4 @@
-// Step 4 (your own voice): use a recorded narration instead of Kokoro TTS. Run by `audio.mjs <dir> --voice <file>`.
+// Your own voice: use a recorded narration instead of Kokoro TTS. Run by `audio.mjs <dir> --voice <file>`.
 // Usage: node voice.mjs <projectDir> <file.wav|mp3|m4a|...> [--tighten]
 // Copies the file to assets/audio/narration-user.<ext>, loudnorms it exactly like tts.py (48 kHz mono, -16 LUFS) to
 // assets/audio/narration.wav, then finds each line's span from the words themselves, since there are no TTS stitch
@@ -13,14 +13,14 @@ import { CFG, HERE, projectDir, need, rd, wr, run, duration, ok, warn, fail, r3 
 const dir = projectDir(process.argv[2]);
 const src = process.argv[3] && path.resolve(process.argv[3]);
 if (!src || !fs.existsSync(src)) fail(`voice file not found: ${process.argv[3] || "(none given)"}\n  usage: node audio.mjs <projectDir> --voice <file.wav>`);
-const lines = rd(need(path.join(dir, "script/lines.json"), "write script/lines.json from the given script first (WORKFLOW step 2)"));
+const lines = rd(need(path.join(dir, "script/lines.json"), "write script/lines.json from the given script first (lines.mjs)"));
 const A = path.join(dir, "assets/audio");
 fs.mkdirSync(A, { recursive: true });
 const V = CFG.voice;
 
 // copy + loudnorm (the same chain tts.py uses, so voice and music sit where they always do). With --tighten (the user
 // asked to "reduce pauses"), every pause longer than voice.tighten.min is cut down to voice.tighten.keep in the same
-// ffmpeg pass, so the loudness is levelled once (loudnorm), not twice: before the BatteryHub reel a separate tighten
+// ffmpeg pass, so the loudness is levelled once (loudnorm), not twice: otherwise a separate tighten
 // script also ran a compressor + dynaudnorm, then this loudnorm levelled it again.
 const keep = path.join(A, `narration-user${path.extname(src).toLowerCase() || ".wav"}`);
 if (path.resolve(keep) !== src) fs.copyFileSync(src, keep);

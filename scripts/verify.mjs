@@ -1,9 +1,9 @@
-// Step 10. Build scenes, run the strict check, and snapshot scenes for review against DESIGN.md.
+// Build scenes, run the strict check, and snapshot scenes for review against DESIGN.md.
 // Usage: node verify.mjs <projectDir> [--changed] [--dense] [--cuts] [--still] [--review] [--scenes 05,11] [--small] [--infos] [--allow-sparse-open]
 // With no snapshot flag it is build + check + frame-0 only (the fast loop when a fix only needs the check to pass;
 // --no-snap is still accepted and means the same).
 // --changed (the fix loop's re-check): snapshots only the scenes whose source changed since their last sheet: the
-// scene file, every project module it requires (_plan.cjs, _world.cjs, scripts/lib/*.cjs ...), the assets they name
+// scene file, every project module it requires (storyboard/make-storyboard.cjs, scripts/lib/*.cjs ...), the assets they name
 // and timing.json are hashed (snaps/.verify-state.json). Implies --dense --small (add --cuts for their cuts). When
 // nothing changed it says so and takes no snapshots.
 // --small: smaller contact-sheet tiles (240 x 427 instead of 360 x 640) for re-checks after a fix.
@@ -14,12 +14,13 @@
 // when all of them pass). Each check finding prints its scene, time, selector, the source lines it points at
 // (src: file:line), the known fix for its rule, and "⟳ round N" when the same finding survived the last fix.
 // Every finding is also written to snaps/findings.json. --infos adds the info findings.
+// Only the sheets stay in snaps/: single frames are deleted once they are tiled or measured (full-size: look.mjs).
 // A cold first load that hits "Navigation timeout" is retried once with a longer timeout.
 // --review adds the scene midpoints + one CTA end frame in snaps/review/ (off by default: the dense sheets show the
 // same frames and more, so reading both only costs tokens). --dense takes a frame every 0.6 s per scene and
 // one contact sheet per scene: snaps/dense/<scene-id>.jpg (index.md lists each sheet's times), so after a fix only
 // that scene's sheet needs looking at. --cuts adds one row of frames across every cut: snaps/cuts/NN-NN.jpg, framed
-// on the handoff's t0 .. land when _plan.cjs has one, else around the scene start (implode, hold cut, fade).
+// around the scene start (projects from before 2026-12-25 with a _plan.cjs: on its handoff).
 // --scenes limits the snapshots to some scenes (numbers, ids or line keys; --cuts: the cuts into or out of them); the
 // check still runs on the whole project.
 // Frame-0 check (DESIGN.md 6.0): after the check, one snapshot at 0.5 s; at least 1.5% of the field (x 24-1056,
@@ -77,10 +78,16 @@ function sceneHash(id) {
   return h.digest("hex").slice(0, 16);
 }
 
+// the storyboard page must not end in .html: HyperFrames lints every .html in the project as a video
+for (const f of fs.existsSync(path.join(dir, "storyboard")) ? fs.readdirSync(path.join(dir, "storyboard")).filter((x) => /\.html$/i.test(x)) : []) {
+  const from = path.join(dir, "storyboard", f), to = from.replace(/\.html$/i, ".htm");
+  if (fs.existsSync(to)) { console.log(`! storyboard/${f} will fail the lint and ${path.basename(to)} exists too: delete or rename one`); continue; }
+  fs.renameSync(from, to); console.log(`! storyboard/${f} renamed to ${path.basename(to)} (HyperFrames lints every .html as a video)`);
+}
 console.log("── build scenes");
 run("node", [path.join(dir, "scripts/build-scenes.cjs")], { cwd: dir });
 
-// ---- direction coverage (WORKFLOW 7.1b): every hit in direction.md's hit list is built (a "// H07" tag in a scene)
+// ---- direction coverage (workflow/3-animate.md): every hit in direction.md's hit list is built (a "// H07" tag in a scene)
 // or logged in direction-deviations.md. Skipped when the project has no direction brief. A failure no longer stops
 // here: the check below still runs, so one round shows every problem.
 {
@@ -93,7 +100,7 @@ run("node", [path.join(dir, "scripts/build-scenes.cjs")], { cwd: dir });
     if (out.some((l) => /no ```hits block/.test(l))) console.log("  ⚠ the brief has no hit list (written before reel-direction added it): coverage not checked");
     else {
       console.log(out.filter((l) => /^(coverage|energy|budget)|✗|⚠|^\s*→/.test(l)).map((l) => "  " + l.trim()).join("\n"));
-      if (r.status !== 0) blocking.push("direction coverage: tag each listed hit's tween with its id (// H07) or log it in direction-deviations.md (the → lines name the scene; WORKFLOW 7.1b)");
+      if (r.status !== 0) blocking.push("direction coverage: tag each listed hit's tween with its id (// H07) or log it in direction-deviations.md (the → lines name the scene)");
       else ok("direction covered");
     }
   } else if (brief) console.log("\n── direction coverage skipped (reel-direction skill not installed)");
@@ -133,10 +140,10 @@ const KNOWN = {
   gsap_css_transform_conflict: "the element has a transform in its inline style and GSAP also animates transform properties. Move the static transform into gsap.set (x / y / rotation / scale / transformOrigin), or animate a wrapper div instead of the element.",
   contrast_aa_failure: "use the 'passes:' colour on the text (or darken / lighten its plate). Captions over a light ground: the scene returns capLight. A dark-filled element fading in: a clipPath wipe or a tl.set swap instead of an opacity fade.",
   gsap_timeline_set_initial_hide: "move the hides to gsap.set outside the timeline.",
-  gsap_tween_tail: "a tween runs past its scene's end (on span.kw: a label's exit starts before its rise ends, use L.kspan()); end it inside the scene.",
-  gsap_repeated_fromto_without_baseline: "on a drop + fade pair use dropIn / assemble.",
+  gsap_tween_tail: "a tween runs past its scene's end (or an exit starts before its entrance ends); end it inside the scene.",
+  gsap_repeated_fromto_without_baseline: "give the element its start state once with gsap.set (B.set), then .to or fromTo with immediateRender: false (B.ft); for a drop use B.drop.",
   negative_z_index: "restructure the elements; don't use z-index -1.",
-  duplicate_media_discovery_risk: "draw the second copy of the same img as a CSS background: url(...) (the lens inset does this).",
+  duplicate_media_discovery_risk: "draw the second copy of the same img as a CSS background: url(...).",
   nested_media_start_basis_ambiguous: "set data-hf-media-start-basis explicitly on the nested video/audio (the finding's fix line names the value).",
 };
 function check(extra = []) {
@@ -195,14 +202,15 @@ fs.writeFileSync(path.join(dir, "snaps/findings.json"), JSON.stringify(rows.map(
   message: r.f.message || "", text: r.f.text || "", fg: r.f.fg, bg: r.f.bg, passes: r.f.suggestedColor, src: r.src,
   fix: r.f.fixHint || r.f.fix || "", known: KNOWN[r.code] || "", rounds: r.rounds,
 })), null, 2) + "\n");
-if (J.saved && J.saved.report) console.log(`  full report: ${J.saved.report}`);
+fs.rmSync(path.join(dir, ".hyperframes/artifacts"), { recursive: true, force: true }); // HyperFrames' own copy of every report and hand-made snapshot
 if (!J.ok) blocking.push(`check: ${rows.filter((r) => r.f.severity !== "info").length} error(s)/warning(s) (all listed above, also in snaps/findings.json)`);
 else ok("check clean");
 
 // ---- frame-0 check (DESIGN.md 6.0): the hook's main object is on screen by 0.5 s ----
 {
-  const AT = 0.5, MIN = 1.5, F0 = path.join(dir, "snaps/frame0");
+  const AT = 0.5, MIN = 1.5, F0 = path.join(dir, "snaps/frame0"), KEEP0 = path.join(dir, "snaps/frame0.png"); // the frame is kept only when it fails
   fs.rmSync(F0, { recursive: true, force: true });
+  fs.rmSync(KEEP0, { force: true });
   console.log(`\n── frame-0 check (line work in the field at ${AT} s, needs ≥ ${MIN}%)`);
   hf(["snapshot", "--at", String(AT), "--no-end", "--timeout=30000", "-o", "snaps/frame0"], { cwd: dir, capture: true });
   const png = fs.existsSync(F0) && fs.readdirSync(F0).find((f) => /^frame-\d+-at-[\d.]+s\.png$/.test(f));
@@ -214,14 +222,16 @@ else ok("check clean");
     let lit = 0;
     for (const v of r.stdout) if (v > 110) lit++;
     const pct = r2((100 * lit) / r.stdout.length);
-    const msg = `field ${pct}% drawn at ${AT} s (${path.join(F0, png)}). Reels that open full measure 2-4% at 0.5 s; reels that open on an empty grid measure under 1%.`;
+    const msg = `field ${pct}% drawn at ${AT} s. Reels that open full measure 2-4% at 0.5 s; an empty opening measures under 1%.`;
     if (pct >= MIN) ok(`frame-0: ${msg}`);
     else if (has("--allow-sparse-open")) console.log(`  ⚠ frame-0 (allowed by --allow-sparse-open): ${msg}`);
     else {
-      console.log(`  ✗ frame-0: ${msg}\n    Fix: draw the hook's main object (and its number) at frame 0, or finish its entrance by ${AT} s; only secondary parts may draw in after (DESIGN.md 6.0, 7 "First frame").`);
+      fs.copyFileSync(path.join(F0, png), KEEP0);
+      console.log(`  ✗ frame-0: ${msg} See ${KEEP0}\n    Fix: draw the hook's main object (and its number) at frame 0, or finish its entrance by ${AT} s; only secondary parts may draw in after (DESIGN.md 6.0, 7 "First frame").`);
       blocking.push("frame-0: the hook's main object isn't on screen at 0.5 s");
     }
   }
+  fs.rmSync(F0, { recursive: true, force: true });
 }
 
 // ---- all blocking problems at once ----
@@ -313,6 +323,7 @@ if (!has("--no-snap") && snapAny) {
       index.push(`- ${s.id}.jpg (${s.start}-${r2(s.start + s.dur)}s): ${fr.map((x) => x.t).join(" ")}`);
       console.log(`  ${s.id}.jpg  ${fr.length} frames: ${fr.map((x) => x.t).join(" ")}`);
     }
+    fs.rmSync(FR, { recursive: true, force: true });
     fs.writeFileSync(path.join(D, "index.md"), index.join("\n") + "\n");
     ok(`dense sheets: ${D} (<scene-id>.jpg, times in index.md)`);
   }
@@ -350,6 +361,7 @@ if (!has("--no-snap") && snapAny) {
       index.push(`- ${name} (${a.id} -> ${b.id}, ${kind} at ${b.start}s): ${fr.map((x) => x.t).join(" ")}`);
       console.log(`  ${name}  ${kind.padEnd(10)} ${fr.map((x) => x.t).join(" ")}`);
     }
+    fs.rmSync(CF, { recursive: true, force: true });
     fs.writeFileSync(path.join(C, "index.md"), index.join("\n") + "\n");
     ok(`cut sheets: ${C} (NN-NN.jpg, times in index.md)`);
   }
@@ -399,7 +411,7 @@ if (!has("--no-snap") && snapAny) {
       }
       console.log("    Fix: add a move, a push-in or the next beat inside the stretch, or end the beat sooner (move list, DESIGN.md 0.2).");
     }
-    fs.writeFileSync(path.join(S, "index.md"), ["# Still stretches over 1.2 s", "", ...runs.map((r) => `- ${r.scene ? r.scene.id : "?"} ${r.a}-${r.b}s (${r2(r.b - r.a)} s)`)].join("\n") + "\n");
+    fs.rmSync(S, { recursive: true, force: true });
   }
   saveState();
   if (want && made.length) {

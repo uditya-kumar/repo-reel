@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- The reel's cover (WORKFLOW.md 8.1). Edit T, IMG and hero() below, then: node $S/thumbnail.mjs $P
+<!-- The reel's cover (workflow/3-animate.md, Thumbnail). Edit T, IMG and hero() below, then: node $S/thumbnail.mjs $P
      It embeds every "@path" file and the font, and writes thumbnail.html (Export button) and preview.png. -->
 <html><head><meta charset="utf-8"><title>Reel thumbnail</title>
 <style>

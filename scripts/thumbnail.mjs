@@ -1,4 +1,4 @@
-// The reel's cover (WORKFLOW.md 8.1): thumbnail/template.txt -> thumbnail/thumbnail.html + thumbnail/preview.png
+// The reel's cover (workflow/3-animate.md): thumbnail/template.txt -> thumbnail/thumbnail.html + thumbnail/preview.png
 // Usage: node thumbnail.mjs <projectDir>
 // Embeds every "@path" (a file of the project) in the template as a data URI, so the page opens and exports from disk,
 // then draws it once in headless Chrome and saves the 1080x1920 PNG. Prints the template's own warnings (text too small).

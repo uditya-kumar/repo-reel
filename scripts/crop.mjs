@@ -1,4 +1,4 @@
-// Step 8. Crop raw 2560 px-wide Chrome DevTools screenshots into scene-ready shots.
+// Crop raw 2560 px-wide Chrome DevTools screenshots into scene-ready shots.
 // Usage: node crop.mjs <projectDir> <spec.json> [--clean] [--sheet]
 // --sheet: one labelled check sheet of every crop in the spec, research/_peek-crops.jpg (read it to check the edges;
 // no hand-built ffmpeg stacks). Re-run with a spec of only the crops you fix; the sheet then shows just those.

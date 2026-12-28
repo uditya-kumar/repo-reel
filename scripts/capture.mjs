@@ -1,12 +1,11 @@
-// Step 4.1 in one command: every GitHub capture the reel can need, in headless Chrome (dark, DPR 2), no MCP calls.
+// Every GitHub capture the reel can need, in headless Chrome (dark, DPR 2), no MCP calls.
 // Usage: node capture.mjs <projectDir> [--with tall,card] [--only header,readme,tall,card,images,site] [--blur W:H:X:Y] [--tall 1700]
-//        [--site <url>]   also the product website (WORKFLOW 4.2) in the same run
+//        [--site <url>|none]   the product website; without it the homepage in research/repo.json is used, if there is one
 //   site    assets/shots/site/_raw-full.png      the whole page (1280 css wide, DPR 2, dark, lazy content scrolled in,
 //                                                sticky/fixed made static) + research/_peek-site-N.jpg, one gridded peek per
 //                                                2400 source px band, labels in source px: read them, write crops.json, crop.mjs
 // Default: header, readme, images. tall and card are only for a full-bleed README scroll or a repo-card hook, so they
-// are taken only when asked for (--with tall / --with card, or --only); since the BatteryHub reel they were skipped
-// by default because most reels never used them.
+// are taken only when asked for (--with tall / --with card, or --only).
 //   header  assets/shots/repo-header.png         2560 x 1300: repo name, About, stars (the CTA's repo window)
 //   readme  renders/<slug>-readme-9x16.png       1080 x 1920: the README top, to post alongside the reel
 //   tall    assets/shots/readme-tall.png         1080 x (2 x --tall, default 3400): the full-bleed README scroll
@@ -14,8 +13,7 @@
 //   images  assets/shots/_src-<name>.<ext>       every README screenshot from research/images.json (badges, charts
 //                                                and avatar walls skipped) + research/_peek-images.jpg, a labelled sheet
 // It prints what each shot shows (the README headings inside the tall shot and where they sit) so you can plan the
-// scroll without opening it. Still read the PNGs you use (WORKFLOW 4.1). The product site (4.2) and logos (4.3) stay
-// judgement work; --site takes the site and its gridded peeks in one go, and peek.mjs puts a grid on any other shot.
+// scroll without opening it. Still read the PNGs you use (workflow/1-setup.md). Logos come from logos.mjs; peek.mjs puts a grid on any other shot.
 import fs from "node:fs";
 import path from "node:path";
 import { projectDir, need, rd, run, ok, warn, fail } from "./_common.mjs";
@@ -26,8 +24,11 @@ const a = process.argv, opt = (k) => { const i = a.indexOf(k); return i > 0 ? a[
 const dir = projectDir(a[2]);
 const reel = rd(need(path.join(dir, "script/reel.json"), "run scaffold.mjs first"));
 const ALL = ["header", "readme", "tall", "card", "images", "site"], DEFAULT = ["header", "readme", "images"];
-const SITE = opt("--site");
 const list = (k) => (opt(k) ? opt(k).split(",").map((s) => s.trim()).filter(Boolean) : []);
+// the product site: --site, else the repo's own homepage field (a GitHub page is no product site)
+const REPO = path.join(dir, "research/repo.json"), home = fs.existsSync(REPO) ? rd(REPO).homepage || "" : "";
+const SITE = opt("--site") === "none" ? null : opt("--site") || (!opt("--only") && /^https?:/.test(home) ? home : null);
+if (SITE && /^https?:\/\/(www\.)?github\.com\//.test(SITE)) fail("--site takes the product's own website; the GitHub page is captured anyway");
 const only = opt("--only") ? list("--only") : [...DEFAULT, ...list("--with")];
 if (SITE && !only.includes("site")) only.push("site");
 if (only.includes("site") && !SITE) fail("site needs --site <url>");
@@ -105,11 +106,12 @@ if (only.includes("images")) {
     const stem = base.replace(/\.[^.]+$/, "");
     if (/^(screenshot|image|demo|preview|img|shot)\d*$/i.test(stem) || used.has(base)) base = `${parts[parts.length - 2] || "x"}-${base}`;
     used.add(base);
-    const res = await fetch(src);
+    const res = await fetch(src).catch((e) => ({ ok: false, status: e.message }));
     if (!res.ok) { warn(`${base}: HTTP ${res.status} (${src})`); continue; }
     const f = path.join(SH, `_src-${base}`);
     fs.writeFileSync(f, Buffer.from(await res.arrayBuffer()));
     if (/\.svg$/i.test(f)) { done.push([path.relative(dir, f), "svg", im.alt || ""]); continue; }
+    if (!size(f)[0]) { warn(`${base}: not a readable image, left out of the sheet`); done.push([path.relative(dir, f), "?", im.alt || ""]); continue; }
     items.push({ file: f, label: `_src-${base}` });
     done.push([path.relative(dir, f), size(f).join("x"), (im.alt || "").slice(0, 90)]);
   }

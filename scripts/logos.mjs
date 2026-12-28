@@ -1,4 +1,4 @@
-// Step 4.3 in one command: brand logos and UI icons from thesvg's CDN into the project, stored locally (nothing loads
+// Brand logos and UI icons from thesvg's CDN into the project, stored locally (nothing loads
 // from a CDN at render time), with ink copies for one-colour marks and each logo's colours printed.
 // Usage: node logos.mjs <projectDir> <spec> [<spec> ...] [--ui palette,folder,search] [--ink #ECEBE6]
 //   spec = [name=]slug[:variant]     e.g.  vscode=visual-studio-code  zed  zed:light  rust:mono  openvsx:mono

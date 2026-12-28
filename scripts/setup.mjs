@@ -25,7 +25,7 @@ for (const g of Object.keys(MODELS)) fs.mkdirSync(modelDir(g), { recursive: true
 
 console.log("\nTools");
 const nodeMajor = +process.versions.node.split(".")[0];
-nodeMajor >= 18 ? pass(`node ${process.versions.node}`) : bad(`node ${process.versions.node} is too old`, "install Node.js 18 or newer: https://nodejs.org");
+nodeMajor >= 22 ? pass(`node ${process.versions.node}`) : bad(`node ${process.versions.node} is too old`, "install Node.js 22 or newer: https://nodejs.org");
 for (const t of ["ffmpeg", "ffprobe"]) {
   const v = has(t, ["-version"]);
   v ? pass(v.slice(0, 40)) : bad(`${t} not on PATH`, `install ffmpeg (includes ffprobe) and put it on PATH: https://ffmpeg.org/download.html`);

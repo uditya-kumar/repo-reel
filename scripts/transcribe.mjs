@@ -1,4 +1,4 @@
-// Step 5a. Local Parakeet word timestamps for assets/audio/narration.wav.
+// Local Parakeet word timestamps for assets/audio/narration.wav.
 // Usage: node transcribe.mjs <projectDir>
 // Writes assets/audio/transcript.json [{id,text,start,end}]. Never downloads anything: HyperFrames' Parakeet cache is
 // filled from <skill>/models/parakeet (see models.json); if those files are missing it prints the download links and stops.

@@ -2,8 +2,8 @@
 // Usage: node peek.mjs <image> [--grid 100] [--crop x,y,w,h] [--w 1400] [--out file.jpg]
 // Draws pink rules every --grid px of the SOURCE image (labels on the top and left edges are source px; every 5th rule
 // is heavier), over the whole image or a --crop of it, scaled to --w px wide. Read the JPG, then use the numbers
-// directly: crop.mjs specs, L.regionOf() rects for hlTrim boxes and zooms, region tiles. Output goes to
-// <project>/research/_peek-<name>.jpg when the image is inside a reel project (WORKFLOW 4.4 deletes research/_peek*),
+// directly: crop.mjs specs, the crop of shot(), L.regionOf() rects. Output goes to
+// <project>/research/_peek-<name>.jpg when the image is inside a reel project (delete research/_peek* when the crops are done),
 // else next to the image. Pink never appears in the reel; this is a research artifact.
 // Also exports sheet(items, out) (a labelled contact sheet; capture.mjs uses it for the README images).
 import fs from "node:fs";
@@ -15,9 +15,13 @@ import { browser } from "./_cdp.mjs";
 
 const PINK = "#FF5FA2";
 export function size(file) {
-  const r = run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", file], { capture: true });
+  const r = run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", file], { capture: true, allowFail: true });
   const [w, h] = r.stdout.trim().split(",").map(Number);
-  return [w, h];
+  if (w && h) return [w, h];
+  // ffprobe can't size an animated webp: read the canvas from its VP8X header
+  const b = fs.readFileSync(file).subarray(0, 40);
+  if (b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 12, 16) === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  return [0, 0];
 }
 const url = (f) => pathToFileURL(path.resolve(f)).href;
 async function render(html, w, h, out) {
@@ -58,18 +62,19 @@ export async function peek(file, o = {}) {
   return render(html, ML + W, MT + H, o.out || outFor(file));
 }
 // a labelled contact sheet: items = [{ file, label }], cols thumbnails tw px wide
-export async function sheet(items, out, { cols = 3, tw = 420 } = {}) {
-  const cells = items.map((it) => {
+export async function sheet(items, out, { cols = 3, tw = 420, dims = true } = {}) {
+  const cells = items.filter((it) => size(it.file)[0] > 0).map((it) => {
     const [w, h] = size(it.file), th = Math.round((tw * h) / w);
     return { ...it, w, h, th };
   });
+  if (!cells.length) return null;
   const rows = [];
   for (let i = 0; i < cells.length; i += cols) rows.push(cells.slice(i, i + cols));
   const LH = 34;
   const H = rows.reduce((a, r) => a + Math.max(...r.map((c) => c.th)) + LH + 12, 12);
   const html = `<!doctype html><style>${CSS}.c{display:inline-block;vertical-align:top;width:${tw}px;margin:6px}` +
     `.c img{width:${tw}px;display:block;outline:1px solid #34363B}.c div{height:${LH}px;overflow:hidden;padding-top:3px}</style><div style="padding:6px">` +
-    rows.map((r) => `<div>${r.map((c) => `<span class="c"><img src="${url(c.file)}"><div>${c.label} · ${c.w}x${c.h}</div></span>`).join("")}</div>`).join("") + `</div>`;
+    rows.map((r) => `<div>${r.map((c) => `<span class="c"><img src="${url(c.file)}"><div>${c.label}${dims ? ` · ${c.w}x${c.h}` : ""}</div></span>`).join("")}</div>`).join("") + `</div>`;
   return render(html, cols * (tw + 12) + 12, H, out);
 }
 export function outFor(file) {

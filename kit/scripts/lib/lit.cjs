@@ -4,8 +4,7 @@
 // the right contact (shadow, reflection, pool), and one of them at a time is the lit subject. Everything here is
 // plain HTML/CSS inside a scene's html (or over), animated with fromTo / to tweens only, so it is seek-safe.
 // Use: const M = require("../lib/lit.cjs")(L);  then M.slab(...), M.sheen(...), M.ground(...).
-// The reel's locked identity does not change: page, grid, Inter, lime accent, captions, frame chrome and CTA stay as
-// DESIGN.md has them; supporting parts (leaders, labels, tags, plates, tubes) stay line work. A lit object carries no
+// A lit object carries no
 // ink outline: its rim pair (a light line on its top and left bevel, a dark line on its bottom and right) replaces it.
 // Nothing here is content: build each reel's own objects from these, never the reference reels' props.
 module.exports = (L, over = {}) => {
@@ -14,7 +13,7 @@ module.exports = (L, over = {}) => {
   const px = (n) => `${r2(n)}px`;
   // sizes of built pieces by id, so the anim builders (sheen, growCyl, growBar, turn) need no numbers repeated
   const REG = {};
-  // ink for labels and leaders that sit on a LIGHT ground (page / studio): the kit's off-white ink is unreadable there
+  // ink for labels that sit on a LIGHT ground (page / studio): the kit's off-white ink is unreadable there
   const INK = "#15171d";
   // layout-lint attributes for decoration layers (shadows, sheens, grounds, halos): they overlap things on purpose
   const DECO = `data-layout-ignore data-layout-allow-overlap`;
@@ -225,11 +224,11 @@ module.exports = (L, over = {}) => {
   // a full-frame ground layer for a scene (put it FIRST in the scene's html; pass the scene's lift). Kinds:
   //   "dark"   the default page with a soft lift behind the subject at (cx, cy), so the frame has a centre
   //   "haze"   the hook ground: a haze in the hero's colour (o.col) behind it and a glossy floor line at o.floor
-  //   "page"   the light diagram world: off-white with the grid, for "how it normally works" scenes
+  //   "page"   the light diagram world: plain off-white, for "how it normally works" scenes
   //   "studio" the light object world: a studio sweep (wall, soft horizon at o.floor, floor a touch darker)
   // Light grounds fill the WHOLE frame, under the captions too: the scene must return capLight (true, or the spans
   // in scene seconds while the light ground is up) so the captions turn to dark ink over it (build-scenes checks).
-  // They cover the frame chrome's scene bars while they are up. Use M.INK for labels and leaders on them.
+  // Use M.INK for labels on them.
   // o = { lift (the scene's lift: 0), cx (540), cy (700), col, floor (the horizon / floor y in .lift coords: 980),
   // hidden, bg (a light ground's own colour, from the brief's ground plan) }
   // ids: #id · starts: visible, or hidden (opacity 0) with o.hidden for groundSwitch
@@ -240,8 +239,7 @@ module.exports = (L, over = {}) => {
     if (kind === "haze") return wrap(`background:radial-gradient(ellipse 58% 30% at ${px(cx - fx)} ${px(cy)}, color-mix(in srgb, ${o.col || T.lime} 26%, transparent), transparent 74%);`,
       `<div style="position:absolute;left:0;top:${px(fl)};width:100%;height:${px(Math.max(0, fh - fl))};background:linear-gradient(180deg, rgba(255,255,255,.07) 0, rgba(255,255,255,.02) 2px, rgba(0,0,0,.35) 3px, rgba(0,0,0,0) 420px)"></div>`);
     if (kind === "page") {
-      const lines = Array.from({ length: 11 }, (_, i) => `<i style="position:absolute;left:${px(24 + 103.2 * i - fx)};top:${px(170 - top)};width:1.5px;height:1140px;background:rgba(21,23,29,.06)"></i>`).join("");
-      return wrap(`background:${o.bg || "#f6f6f3"};`, lines);
+      return wrap(`background:${o.bg || "#f6f6f3"};`);
     }
     return wrap(`background:linear-gradient(180deg, #e9e9e6 0, #f6f6f4 ${px(fl * 0.55)}, #fbfbfa ${px(fl)}, #e9e9e6 ${px(fl + 3)}, #f0f0ed ${px(fl + 260)}, #f6f6f3 ${px(fh)});`);
   };

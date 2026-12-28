@@ -1,5 +1,4 @@
-// Step 7a. Karaoke captions (DESIGN.md section 8; the /explainer-reel caption system in the reel's brand lime, adopted
-// in the BatteryHub reel, 2026-11-22). Usage: node captions.mjs <projectDir>
+// Karaoke captions (DESIGN.md 8). Usage: node captions.mjs <projectDir>
 // No plate: bold Inter words float in the caption band. Each word blurs in on its spoken word, the newest word is
 // bold white and earlier words drop to muted grey, and one keyword per sentence gets a Figma-style selection box
 // (lime outline, a soft lime tint, two round lime handles). Groups break at , . ? ! ; : or a pause > captions.pause,
@@ -13,7 +12,7 @@
 // absolute time spans a scene declared as a light ground, its capLight), and over those spans the words use
 // inkLight / mutedLight instead of ink / muted, changing colour on the frame the ground changes.
 // "starts": [0, 3.2, 5.2, ...] (reel seconds) sets the groups by hand, one per start: use it when the storyboard already
-// groups the captions its own way, so the reel shows the same groups (WORKFLOW.md 6.0).
+// groups the captions its own way, so the reel shows the same groups (workflow/2-storyboard.md).
 // Writes compositions/captions.html (and an empty caption-theme.js when the project has none yet).
 import fs from "node:fs";
 import path from "node:path";

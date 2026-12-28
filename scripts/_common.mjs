@@ -1,4 +1,4 @@
-// Shared helpers for the repo-reel pipeline scripts. Every value that must match v3 lives in config.json.
+// Shared helpers for the repo-reel pipeline scripts. Every value that stays the same between reels lives in config.json.
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";

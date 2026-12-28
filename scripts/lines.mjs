@@ -1,4 +1,4 @@
-// Step 2. The given script -> script/lines.json, without the model retyping it.
+// The given script -> script/lines.json, without the model retyping it.
 // Usage: node lines.mjs <projectDir> <Script.txt> [--ids hook,twist,meet,...] [--split sentence|para]
 // Drops [Hook]-style labels and blank lines, straightens curly quotes, and splits the text into one line per sentence
 // (default) or per paragraph (--split para). --ids names the lines in order (short lowercase words: hook, twist, meet,

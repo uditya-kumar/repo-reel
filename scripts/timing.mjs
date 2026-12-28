@@ -1,10 +1,10 @@
-// Step 6. Scene slots, total length and music clips from the aligned words.
+// Scene slots, total length and music clips from the aligned words.
 // Usage: node timing.mjs <projectDir>
 // One scene per script line: id NN-<lineid>, starts sceneLead before its first word (snapped to 0.05), first at 0.
 // total = voice length + tail (v3: 46.82 + 2.04 = 48.86), at most timing.maxReelSeconds (90 s). If the reel is longer
 // than the music bed, the next clip restarts the bed inside the latest speech pause that still fits (v3's 42.83 s bed:
 // at or before 42.4 s), as many times as needed.
-// Music gain is set from the track's loudness so any bed sits where v3's did (garten at -7.0 LUFS -> 0.134896).
+// Music gain is set from the track's loudness so any bed sits about 16 dB under the voice (config.json music: -7 LUFS -> 0.053703).
 // Beat grid: with music.bpm and music.beatPhase (seconds of any beat in the file) set, `beats` = one [from, bpm, phase]
 // per music clip in global seconds, ready for L.beatGrid(timing.beats); null (and a warning) when the track's tempo isn't set.
 // Writes script/timing.json {total, voice:{file,duration}, scenes:[{id,p,n,line,start,dur}], music:[{id,start,dur,mediaStart}], beats}

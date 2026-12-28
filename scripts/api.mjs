@@ -1,13 +1,12 @@
-// Writes kit/API.md: a compact reference of every exported helper in kit/scripts/lib/reel-lib.cjs, every timeline
-// helper available inside a scene's anim (HELPERS) and every drawn-app-UI piece in kit/scripts/lib/ui.cjs, built from
-// the comments above each declaration. Read API.md while
-// building scenes instead of the whole lib; open the lib or kit/examples/ only for the one piece you're reusing.
+// Writes kit/API.md: every drawing piece (art.cjs), timeline helper (HELPERS in reel-lib.cjs), lib export, light UI
+// piece and lit object with its signature, built from the comments above each declaration. Read API.md instead of the
+// libs; open a lib only for the one piece you're reusing.
 // Usage: node api.mjs [--check]   (--check exits 1 when API.md is out of date with the lib; setup.mjs runs it)
 //        node api.mjs --show dropDust,kick,win [--src]   print just those entries (any section, with their option keys,
-//        defaults and the ids they create); --src adds each one's source (up to 60 lines). One call instead of greps.
+//        defaults and the ids they create), and pieces of references/ (showpieces, the example); --src adds each one's source (up to 60 lines). One call instead of greps.
 // Every entry lists `opts:` (the o.* keys its body reads, with the default when the code has one) so a scene can be
 // written from API.md alone, without opening the lib.
-// Run it after any change to the kit lib (SKILL.md rule 8).
+// Run it after any change to the kit lib (SKILL.md).
 import fs from "node:fs";
 import path from "node:path";
 import { SKILL, ok, fail } from "./_common.mjs";
@@ -62,9 +61,8 @@ const optsOf = (body) => {
 };
 const idsOf = (body) => [...new Set([...body.join("\n").matchAll(/(?:id="|#)\$\{id\}(-[\w-]+|\$\{[^}]+\})?/g)].map((m) => `#id${m[1] || ""}`))].slice(0, 12).join(" ");
 const ALL = [];
-// timeline internals that scenes never call directly, and the iso.js re-exports (described by hand below)
+// timeline internals that scenes never call directly
 const INTERNAL = new Set(["q", "bz", "mfV"]);
-const ISO = new Set(["T", "C", "S", "make", "tube", "arrow", "leader", "check"]);
 const sections = [], seen = new Set();
 let cur = { title: "Basics", items: [] };
 sections.push(cur);
@@ -102,70 +100,81 @@ for (const line of src) {
   if (m && /^\./.test(m[1]) && m[2]) css.push({ sel: m[1], doc: m[2] });   // undocumented rules are shell internals
 }
 
-// the drawn-app-UI modules (kit/scripts/lib/ui.cjs and the light replica kit light.cjs, DESIGN.md 5.9): their pieces
-// are declared two spaces in, inside module.exports = (L) => { ... return { ... } }, each with a comment above
-const modItems = (file) => {
+// the other libs: art.cjs declares its pieces at the top level; light.cjs and lit.cjs two spaces in, inside
+// module.exports = (L) => { ... return { ... } }; each with a comment above
+const modItems = (file, ind = "  ") => {
   const UI = path.join(SKILL, "kit/scripts/lib", file);
   const uiItems = [];
   if (!fs.existsSync(UI)) return uiItems;
   const u = fs.readFileSync(UI, "utf8").replace(/\r\n/g, "\n").split("\n");
-  const ret = u.join("\n").match(/\n  return \{([^}]*)\};/);
+  const ret = u.join("\n").match(ind ? /\n  return \{([^}]*)\};/ : /module\.exports = \{([^}]*)\};/);
   const names = new Set(ret ? ret[1].split(/[\s,]+/).filter(Boolean) : []);
-  const above = (i) => { const o = []; for (let k = i - 1; k >= 0 && /^  \/\//.test(u[k]) && !/^  \/\/ -{3,}/.test(u[k]); k--) o.unshift(u[k].slice(4).trim()); return o; };
+  const above = (i) => { const o = []; for (let k = i - 1; k >= 0 && u[k].startsWith(ind + "//") && !/^\s*\/\/ -{3,}/.test(u[k]); k--) o.unshift(u[k].slice(ind.length + 2).trim()); return o; };
   const done = new Set();
   u.forEach((line, i) => {
-    const m = line.match(/^  (?:const (\w+) = (?:\(([^)]*)\)|(\w+)) =>|function (\w+)\(([^)]*)\))/) || line.match(/^  const (\w+) = /);
+    if (!line.startsWith(ind) || /^\s/.test(line.slice(ind.length))) return;
+    line = line.slice(ind.length);
+    const m = line.match(/^(?:const (\w+) = (?:\(([^)]*)\)|(\w+)) =>|function (\w+)\(([^)]*)\))/) || line.match(/^const (\w+) = /);
     if (!m) return;
     const name = m[1] || m[4], params = m[2] != null ? m[2] : m[3] != null ? m[3] : m[5] != null ? m[5] : null;
     if (!names.has(name) || done.has(name)) return;
     done.add(name);
     const o = above(i), meta = o.filter((l) => /^(ids|starts):/.test(l)), doc = o.filter((l) => !/^(ids|starts):/.test(l));
-    const body = bodyAt(u, i, "  ");
+    const body = bodyAt(u, i, ind);
     uiItems.push({ name, params, doc: doc.join(" ").replace(/\s+/g, " "), meta: meta.join(" ").replace(/\s+/g, " "), opts: optsOf(body), ids: idsOf(body), body, file });
   });
   for (const n of names) if (!done.has(n)) uiItems.push({ name: n, params: null, doc: "", meta: "" });
   return uiItems;
 };
-const uiItems = modItems("ui.cjs"), lightItems = modItems("light.cjs"), litItems = modItems("lit.cjs");
+const artItems = modItems("art.cjs", ""), lightItems = modItems("light.cjs"), litItems = modItems("lit.cjs");
 
 const fmt = (it) => `- \`${it.name}${it.params != null ? `(${it.params.replace(/\s+/g, " ")})` : ""}\`${it.doc ? ` ${it.doc}` : ""}` +
   (it.meta ? `\n  - ${it.meta}` : "") +
   (it.opts && /\bo\b/.test(it.params || "") ? `\n  - opts: ${it.opts}` : "");
-const missing = [...exported].filter((n) => !seen.has(n) && !ISO.has(n)).sort();
+const missing = [...exported].filter((n) => !seen.has(n)).sort();
 const md = [
-  "# Kit API (generated by scripts/api.mjs from kit/scripts/lib/reel-lib.cjs; don't edit by hand)",
+  "# Kit API (generated by scripts/api.mjs from kit/scripts/lib; don't edit by hand)",
   "",
-  "Scene files: `module.exports = (L, s, reel) => ({ lift, svg, html, anim, over?, cam?, fade?, boxes?, overlapOk? })`.",
-  "`s` = `{ id, p, n, line, start, dur, words, at(word, nth) }`; every cue time comes from `s.at()` (script/cues.md lists them).",
-  "Prefix every id with `s.p`. `boxes: [{ id, r: [x, y, w, h], t?: [t0, t1] }]` (in .lift coords) are checked by build-scenes",
-  "for overlaps and for leaving the grid field; duplicate ids fail the build. DESIGN.md says how things look, this file what exists.",
+  "What exists, one line each. DESIGN.md says how things look; the scene writer (`B.ft`, `B.run`, `B.drop`, `B.morph` ...) is in workflow/3-animate.md.",
   "",
-  "## Timeline helpers (inside a scene's `anim`, which runs with `tl`, `q`, `E`, `gsap` in scope)",
+  "## Drawing pieces (kit/scripts/lib/art.cjs; in make-storyboard.cjs as `B.<name>`, in a scene as `SB.<name>`)",
+  "",
+  "Plain html / svg strings in reel px (1080 x 1920), no ids, no motion.",
+  "",
+  ...artItems.map(fmt),
+  "",
+  "## Timeline helpers (`B.run(\"enter\", \"layer\", reelSecond, { ... })`, or in `B.raw()` with scene seconds, where `tl`, `q`, `E`, `gsap` are in scope)",
   "",
   ...helpers.map(fmt),
   "",
   ...sections.filter((s) => s.items.length).flatMap((s) => [`## ${s.title}`, "", ...s.items.map(fmt), ""]),
-  ...(uiItems.length ? ["## Drawn app UI (kit/scripts/lib/ui.cjs: `const U = require(\"../lib/ui.cjs\")(L), C = U.C`; DESIGN.md 5.9, kit/InterfaceDesignGuideline.md)", "",
-    "Every drawn app window shows real contents built from these (never placeholder blocks). `C` = the guideline's colour tokens.", "",
-    ...uiItems.map(fmt), ""] : []),
   ...(lightItems.length ? ["## Light replica UI (kit/scripts/lib/light.cjs: `const F = require(\"../lib/light.cjs\")(L, { acc: \"#5a5cf0\" }), C = F.C`; DESIGN.md 5.9)", "",
     "The default for every custom app window: a close, simplified replica of the product's own UI in its light theme, with the cursor doing every click and drag. Pass the product's colours; `F.PAL` is the data palette (DESIGN.md 2).", "",
     ...lightItems.map(fmt), ""] : []),
   ...(litItems.length ? ["## Lit objects (kit/scripts/lib/lit.cjs: `const M = require(\"../lib/lit.cjs\")(L)`; DESIGN.md 5.10, 7 \"Lit motion\")", "",
-    "Only for a reel whose direction brief says `Render tier: lit`. Hero objects lit by one upper-left key: materials, bevels, thickness, parts, contact by ground, the sheen, grounds and the one-lit-subject helpers. Builders return html for a scene's `html`; the anim builders (sheen, turn, growCyl, growBar, lampOn, dim, groundSwitch, touchAt ...) return timeline code strings to concatenate into `anim`.", "",
+    "Animated by id, for a scene; art.cjs has the plain drawings. Hero objects lit by one upper-left key: materials, bevels, thickness, parts, contact by ground, the sheen, grounds and the one-lit-subject helpers. Builders return html for a scene's `html`; the anim builders (sheen, turn, growCyl, growBar, lampOn, dim, groundSwitch, touchAt ...) return timeline code strings to concatenate into `anim`.", "",
     ...litItems.map(fmt), ""] : []),
   "## CSS classes (the scene shell's stylesheet, usable in any scene's html)",
   "",
   ...css.map((c) => `- \`${c.sel}\`${c.doc ? ` ${c.doc}` : ""}`),
   "",
-  "## From assets/js/iso.js (re-exported)",
-  "",
-  "- `T` the colour tokens (DESIGN.md 2): never hard-code a hex in a scene. `C`, `S` = cos 30 and sin 30.",
-  "- `make(ox, oy)` the 30-degree projector: `{ P(x, y, z), poly, quad, line, box(x, y, z, w, d, h, { top, left, right, sw }), face, topFace, yFace, xFace, disc, knob }`. x runs down-right, y down-left, z up; the face functions give an SVG transform for drawing flat on a face.",
-  "- `tube(d, { w, fill })` double-line cable; `arrow(x, y, len, angle, fill)` block arrow; `leader(points)` a static leader; `check(x, y, s, sw)` a check mark.",
-  "",
   ...(missing.length ? ["## Also exported", "", missing.map((n) => `\`${n}\``).join(", "), ""] : []),
 ].join("\n");
+
+// the showpieces and the worked example in references/: every top-level const / function, found by name
+function refItems() {
+  const out = [], walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
+    const f = path.join(d, e.name);
+    if (e.isDirectory()) return walk(f);
+    if (!/\.(cjs|js)$/.test(e.name)) return;
+    const u = fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n").split("\n");
+    u.forEach((line, i) => { const s = sig(line); if (!s || /require\(/.test(line)) return; const o = [];
+      for (let k = i - 1; k >= 0 && /^\/\/ (?!-{3,})/.test(u[k]); k--) o.unshift(u[k].slice(3).trim());
+      const body = bodyAt(u, i, ""); out.push({ name: s[0], params: s[1], doc: o.join(" "), meta: "", opts: optsOf(body), body, where: path.relative(SKILL, f).replace(/\\/g, "/") }); });
+  });
+  if (fs.existsSync(path.join(SKILL, "references"))) walk(path.join(SKILL, "references"));
+  return out;
+}
 
 // --show: just the named entries (one lookup call instead of grepping the lib)
 const si = process.argv.indexOf("--show");
@@ -173,8 +182,8 @@ if (si > 0) {
   const want = String(process.argv[si + 1] || "").split(",").map((x) => x.trim()).filter(Boolean);
   const pool = [...helpers.map((h) => ({ ...h, where: "timeline helper (anim)" })),
     ...sections.flatMap((x) => x.items.map((it) => ({ ...it, where: `reel-lib.cjs · ${x.title}` }))),
-    ...uiItems.map((it) => ({ ...it, where: "ui.cjs (U.)" })), ...lightItems.map((it) => ({ ...it, where: "light.cjs (F.)" })),
-    ...litItems.map((it) => ({ ...it, where: "lit.cjs (M.)" }))];
+    ...artItems.map((it) => ({ ...it, where: "art.cjs (B. / SB.)" })), ...lightItems.map((it) => ({ ...it, where: "light.cjs (F.)" })),
+    ...litItems.map((it) => ({ ...it, where: "lit.cjs (M.)" })), ...refItems()];
   for (const w of want) {
     const hits = pool.filter((it) => it.name === w);
     const near = hits.length ? [] : pool.filter((it) => it.name.toLowerCase().includes(w.toLowerCase())).map((it) => it.name);
@@ -193,5 +202,5 @@ if (process.argv.includes("--check")) {
   ok("kit/API.md matches the kit lib");
 } else {
   fs.writeFileSync(OUT, md);
-  ok(`kit/API.md: ${helpers.length} timeline helpers, ${seen.size} lib exports, ${uiItems.length} ui pieces, ${lightItems.length} light pieces, ${litItems.length} lit pieces (${md.split("\n").length} lines)`);
+  ok(`kit/API.md: ${helpers.length} timeline helpers, ${seen.size} lib exports, ${artItems.length} drawing pieces, ${lightItems.length} light pieces, ${litItems.length} lit pieces (${md.split("\n").length} lines)`);
 }

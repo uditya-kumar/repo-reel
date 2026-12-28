@@ -1,15 +1,10 @@
-// Light replica UI (DESIGN.md 5.9; from the freehire and Prism reels): every custom app window a reel draws is a close,
+// Light replica UI (DESIGN.md 5.9): every custom app window a reel draws is a close,
 // simplified replica of the product's own interface in its LIGHT theme: white cards with a hairline, near-black
 // headings, grey meta text, the product's own accent on its one primary button and its progress, and a cursor that
-// clicks (and drags) what the line names. Built on ui.cjs's box/tx, so type follows the interface guideline (sizes
-// x1.5). Use: const F = require("../lib/light.cjs")(L, { acc: "#5a5cf0" }), C = F.C;  (pass the product's colours, read
+// clicks (and drags) what the line names. 
+// Use: const F = require("../lib/light.cjs")(L, { acc: "#5a5cf0" }), C = F.C;  (pass the product's colours, read
 // off its site or screenshots; everything else has a neutral default). PAL is the reel's data palette (DESIGN.md 2).
 module.exports = (L, over = {}) => {
-  // ui.cjs itself (FEAT, MONO, card, input, ...), for anything this kit doesn't have
-  const U = require("./ui.cjs")(L);
-  const tx = U.tx;
-  // an absolutely placed div (x, y, w, h in the parent's px): ui.cjs box
-  const box = U.box;
   // the light tokens: neutral defaults, the product's own colours passed in `over` (acc = its primary / accent)
   const C = {
     bg: "#ffffff", soft: "#f5f6f9", line: "#e8e9ef", edge: "#d8dae3", track: "#e9ebf1", ink: "#15171d", body: "#3d414b", muted: "#686d7b",
@@ -17,12 +12,27 @@ module.exports = (L, over = {}) => {
     ...over,
   };
   // the data palette (DESIGN.md 2 "Data palette"): colourful lanes, threads, segments, chart series and progress in
-  // visual components, in this order (Prism reel). Lime stays the reel's brand accent (captions, tags, CTA).
+  // visual components, in this order. Lime stays the reel's brand accent (captions, tags, CTA).
   const PAL = ["#8b7cf6", "#5b8def", "#22c3e6", "#2ec4a6", "#f2b632", "#f0609e", "#a37cf0", "#3ccf91"];
+  // Inter's guideline features (cv01, ss03, zero) as a style string (single quotes: it sits in a style attribute)
+  const FEAT = `font-feature-settings:'cv01' on,'ss03' on,'zero' on;`;
+  // the mono face for code, commands, file names and IDs (the guideline's Berkeley Mono; ui-monospace stands in)
+  const MONO = `font-family:ui-monospace,Consolas,monospace;font-feature-settings:normal;letter-spacing:-0.013em;`;
   const px = (n) => `${Math.round(n * 100) / 100}px`;
+  // an absolutely placed div (x, y, w, h in the parent's px)
+  const box = (id, x, y, w, h, style = "", inner = "") =>
+    `<div${id ? ` id="${id}"` : ""} style="position:absolute;left:${px(x)};top:${px(y)};width:${px(w)};height:${px(h)};${style}">${inner}</div>`;
+  const track = (fs) => (fs >= 60 ? "-0.022em" : fs >= 30 ? "-0.012em" : "-0.01em");
+  // one line of UI text; o = { fs (24), fw (400), c, mono, w, align, ls, lh, style }
+  const tx = (id, x, y, text, o = {}) => {
+    const fs = o.fs || 24;
+    return `<div${id ? ` id="${id}"` : ""} style="position:absolute;left:${px(x)};top:${px(y)};font-size:${fs}px;font-weight:${o.fw || 400};` +
+      `line-height:${o.lh || 1.25};white-space:pre;color:${o.c || C.body};${o.mono ? MONO : `${FEAT}letter-spacing:${o.ls || track(fs)};`}` +
+      `${o.w ? `width:${px(o.w)};` : ""}${o.align ? `text-align:${o.align};` : ""}font-variant-numeric:tabular-nums;${o.style || ""}">${text}</div>`;
+  };
   // the hairline edge as an inset shadow (no layout cost, no outer shadow)
   const hair = (c = C.edge) => `box-shadow:inset 0 0 0 1.5px ${c};`;
-  // one line of UI text in the body colour (ui.cjs tx with the light defaults)
+  // one line of UI text in the body colour: tx() with the light defaults
   const t = (id, x, y, text, o = {}) => tx(id, x, y, text, { c: C.body, ...o });
 
   // a small line icon in a 22 box (d = a path from I, or your own)
@@ -37,24 +47,15 @@ module.exports = (L, over = {}) => {
   };
   // a light app window: white card, 14px radius, hairline, a 56px title row with an icon (o.icon: a path, or o.logo:
   // a CSS background url for the product's icon) and the title on the left and a close cross on the right; title null = none.
-  // ids: #id, #id-c (contents: wipeIn / wipeOut leave the bare white card for the morph frame) · starts: visible
+  // ids: #id, #id-c (the contents layer) · starts: visible
   const win = (id, x, y, w, h, title, inner, o = {}) =>
     `<div id="${id}" ${o.attr || ""} style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:14px;overflow:hidden;background:${C.bg};${hair()}${o.style || ""}">` +
     `<div id="${id}-c" class="wc">` +
     (title == null ? "" : `<div class="tbar" style="position:absolute;left:0;top:0;right:0;height:56px;border-bottom:1.5px solid ${C.line}">` +
       (o.logo ? box("", 20, 13, 30, 30, `background:url(${o.logo}) center/contain no-repeat;border-radius:7px;`) : ico(22, 17, o.icon || I.file, 22, C.acc)) +
-      `<span style="position:absolute;left:62px;top:14px;font-size:22px;font-weight:510;color:${C.ink};${U.FEAT}white-space:pre">${title}</span>` +
+      `<span style="position:absolute;left:62px;top:14px;font-size:22px;font-weight:510;color:${C.ink};${FEAT}white-space:pre">${title}</span>` +
       ico(w - 44, 17, I.close, 22, C.muted) + `</div>`) +
     inner + `</div></div>`;
-  // the light morph frame for match cuts between these windows (the lib's five transform-only parts in white +
-  // hairline; pass bg / edge to match a dark page or screenshot on the other side of the cut)
-  // ids: #id, parts #id-f/-t/-b/-l/-r · starts: zero size; morphCode / mfSet / morph place and move it
-  const mframe = (id, bg = C.bg, edge = C.edge) => `<div id="${id}" class="mf" data-layout-allow-overlap>` +
-    [["f", "mf-f", `background:${bg}`], ["t", "mf-h", `background:transparent;border-top:1.5px solid ${edge}`],
-      ["b", "mf-h", `background:transparent;border-bottom:1.5px solid ${edge}`], ["l", "mf-v", `background:transparent;border-left:1.5px solid ${edge}`],
-      ["r", "mf-v", `background:transparent;border-right:1.5px solid ${edge}`]]
-      .map(([k, c, st]) => `<i id="${id}-${k}" class="${c}" style="${st}" ${L.MB()} data-layout-allow-overlap></i>`).join("") + `</div>`;
-
   // a progress bar: rounded track and a fill resting at frac (scaleX, set by sxInit: never a CSS transform)
   // ids: #id (track), #id-f (fill: tween scaleX) · starts: at frac once sxInit(p) runs first in the anim
   const bar = (id, x, y, w, h, frac, col = C.acc) => box(id, x, y, w, h, `border-radius:${h / 2}px;background:${C.track};overflow:hidden;`,
@@ -78,12 +79,12 @@ module.exports = (L, over = {}) => {
   // an outlined chip (tags, skills, filters); o = { id, w, h, fs, c, edge, bg }
   const chip = (x, y, s, o = {}) => box(o.id || "", x, y, o.w || chipW(s, o.fs), o.h || 36, `border-radius:8px;${hair(o.edge || C.edge)}${o.bg ? `background:${o.bg};` : ""}`,
     t("", 0, ((o.h || 36) - (o.fs || 19) * 1.25) / 2, s, { fs: o.fs || 19, c: o.c || C.body, w: o.w || chipW(s, o.fs), align: "center" }));
-  // the tag colours (from /explainer-reel's token chips): pass a name or a hex to tag()
+  // the tag colours: pass a name or a hex to tag()
   const TAGC = { grey: "#9ca3af", blue: "#60a5fa", green: "#34d399", amber: "#fbbf24", rose: "#f472b6", violet: "#a78bfa",
     cyan: "#22d3ee", coral: "#d97757", indigo: "#615ced", orange: "#ff6a00", red: "#ff5f57" };
   // a tag's width for its text (mono, 21px)
   const tagW = (s, fs = 21) => Math.round(s.length * fs * 0.6 + 30);
-  // a colour-coded tag (Prism reel, the /explainer-reel token chip): a 2px outline in its colour, the same colour
+  // a colour-coded tag : a 2px outline in its colour, the same colour
   // tinted as the fill (o.tint %, 13 default; 30 = the selected one, e.g. "8K HDR" among 1080p / 4K), ink text in
   // the mono face at 590. One colour per item (youtube red, vimeo cyan, twitch violet, soundcloud orange), grey for
   // plain values. Use it for sites, sources, formats, qualities, file types and model names in a drawn UI.
@@ -166,5 +167,5 @@ module.exports = (L, over = {}) => {
       tl.to("${sel}", { scale: 0.96, duration: 0.07, ease: E.out }, ${L.r2(at)});
       tl.to("${sel}", { scale: 1, duration: 0.12, ease: E.out }, ${L.r2(at + 0.08)});`;
 
-  return { U, C, PAL, box, t, hair, ico, I, win, mframe, bar, sxInit, badge, badgeW, chip, chipW, TAGC, tagW, tag, tagRow, tile, btn, toggle, okDot, swapTxt, cursorSvg, clicks, press };
+  return { C, PAL, box, tx, t, hair, ico, I, win, bar, sxInit, badge, badgeW, chip, chipW, TAGC, tagW, tag, tagRow, tile, btn, toggle, okDot, swapTxt, cursorSvg, clicks, press };
 };

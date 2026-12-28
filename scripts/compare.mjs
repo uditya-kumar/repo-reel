@@ -1,4 +1,4 @@
-// Storyboard vs reel: every storyboard key frame beside the reel's own frame at the same second (WORKFLOW.md 6.0).
+// Storyboard vs reel: every storyboard key frame beside the reel's own frame at the same second (workflow/3-animate.md).
 // Usage: node compare.mjs <projectDir> [--at 1.8,2.3] [--build]
 //   --at     only the frames nearest these reel seconds (a fix round)
 //   --build  run build-scenes.cjs first (verify.mjs already builds)
@@ -8,10 +8,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
-import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
 import { CFG, projectDir, run, ok, fail } from "./_common.mjs";
-import { browser } from "./_cdp.mjs";
+import { loadBoard, nearest, drawFrames } from "./_board.mjs";
 
 delete process.env.GEMINI_API_KEY; // snapshot would send frames to Gemini; everything stays local
 const argv = process.argv.slice(2), dir = projectDir(argv.find((a, i) => !a.startsWith("--") && argv[i - 1] !== "--at"));
@@ -22,17 +20,10 @@ const bg = (cmd, args, o = {}) => new Promise((res, rej) => {
   p.stderr.on("data", (d) => { err += d; }); p.on("error", rej);
   p.on("close", (c) => (c ? rej(new Error(`${cmd} exited ${c}\n${err.slice(-1500)}`)) : res(err)));
 });
-const file = path.join(dir, "scripts/lib/board.cjs");
-if (!fs.existsSync(file)) fail(`no scripts/lib/board.cjs in this project (made before the storyboard loader): copy it from the skill's kit/`);
-const req = createRequire(file), board = req(file), L = req("./reel-lib.cjs"), SB = board.load();
-if (!SB) fail(board.HOW);
+const bd = loadBoard(dir), SB = bd.SB;
 if (argv.includes("--build")) run("node", ["scripts/build-scenes.cjs"], { cwd: dir });
 
-let frames = SB.FRAMES;
-if (argv.includes("--at")) {
-  const want = argv[argv.indexOf("--at") + 1].split(",").map(Number);
-  frames = frames.filter((f) => want.some((w) => SB.FRAMES.every((g) => Math.abs(g.t - w) >= Math.abs(f.t - w))));
-}
+const frames = argv.includes("--at") ? nearest(SB.FRAMES, argv[argv.indexOf("--at") + 1]) : SB.FRAMES;
 const OUT = path.join(dir, "snaps/compare");
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -41,20 +32,8 @@ fs.mkdirSync(OUT, { recursive: true });
 const snap = bg("npx", ["--yes", CFG.hyperframes, "snapshot", "--at", frames.map((f) => f.t).join(","), "--no-end", "--timeout=30000", "-o", "snaps/compare/reel"], { shell: true });
 snap.catch(() => {});   // reported at the await below
 
-// the storyboard side, one page per frame (.htm: Studio lints every .html)
-const page = path.join(dir, "storyboard/_compare.htm");
-const br = await browser();
-try {
-  await br.emulate({ w: 1080, h: 1920 });
-  for (const [i, f] of frames.entries()) {
-    const g = (SB.GROUNDS || []).filter((x) => x.from <= f.t + 0.001).pop();
-    fs.writeFileSync(page, `<!doctype html><html><head><meta charset="utf-8"><base href="../"><style>${L.CSS}body{margin:0;background:${g ? g.css : L.T.paper};width:1080px;height:1920px;overflow:hidden}${board.css(SB)}</style></head><body>${board.assets(SB.DEFS || "")}<div class="sb">${board.assets(f.html)}</div></body></html>`);
-    await br.goto(pathToFileURL(page).href, 50);
-    const bad = await br.eval(`async () => { await document.fonts.ready; const im = [...document.images]; await Promise.all(im.map((i) => i.decode().catch(() => {}))); return im.filter((i) => !i.naturalWidth).map((i) => i.getAttribute("src").slice(0, 80)); }`);
-    if (bad.length) console.log(`! storyboard frame ${f.t}s: image(s) not loaded: ${bad.join(", ")}`);
-    await br.shot(path.join(OUT, `sb-${i}.png`));
-  }
-} finally { await br.close(); fs.rmSync(page, { force: true }); }
+// the storyboard side
+for (const r of await drawFrames(dir, bd, frames, (i) => path.join(OUT, `sb-${i}.png`))) if (r.bad.length) console.log(`! storyboard frame ${r.t}s: image(s) not loaded: ${r.bad.join(", ")}`);
 
 await snap.catch((e) => fail(e.message));
 const shots = fs.readdirSync(path.join(OUT, "reel")).map((f) => ({ f, m: f.match(/-at-([\d.]+)s\.png$/) })).filter((x) => x.m).map((x) => ({ f: path.join(OUT, "reel", x.f), t: +x.m[1] }));
@@ -80,6 +59,8 @@ for (let k = 0; k * PER < pairs.length; k++) {
   run("ffmpeg", ["-v", "error", "-y", ...ch.flatMap((x) => ["-i", x.sb, "-i", x.reel]), "-filter_complex", fc.join(";"), "-map", "[out]", "-frames:v", "1", "-q:v", "4", out]);
   console.log(`  pairs-${k + 1}.jpg  ${ch.map((x) => x.t).join(" ")}`);
 }
+fs.rmSync(path.join(OUT, "reel"), { recursive: true, force: true }); // only the pairs stay
+for (const x of pairs) fs.rmSync(x.sb, { force: true });
 const low = pairs.filter((x) => !(x.s >= LOW)).sort((a, b) => a.s - b.s);
 if (low.length) console.log(`\n! ${low.length} of ${pairs.length} frames differ from the storyboard (likeness under ${LOW}):\n${low.map((x) => `  ${x.t}s  ${x.s.toFixed(3)}`).join("\n")}`);
 ok(`compared ${pairs.length} frame(s), lowest likeness ${Math.min(...pairs.map((x) => x.s)).toFixed(3)}. Look at ${path.join(OUT, "pairs-*.jpg")} (storyboard left, reel right)`);

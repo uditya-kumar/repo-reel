@@ -1,6 +1,4 @@
-// Steps 4-7 in one go, after the script is approved: tts -> transcribe -> align -> timing -> captions -> assemble.
-// (The _plan.cjs stub step was dropped after the BatteryHub reel: the plan was always rewritten by hand. plan.mjs
-// still writes a stub when run on its own.)
+// All the audio steps in one go: tts -> transcribe -> align -> timing -> captions -> assemble.
 // Usage: node audio.mjs <projectDir> [--from align]   (--from skips earlier steps, e.g. after editing words by hand)
 //        node audio.mjs <projectDir> --voice <file>   (your own recording instead of Kokoro: voice.mjs replaces
 //                                                     tts -> transcribe -> align, then timing ... assemble run as usual)
@@ -80,4 +78,4 @@ function compareVoice() {
   console.log(real ? `! ${real} wording difference(s): the voice wins: fix lines.json, then --from align` : "✓ the voice matches lines.json (only number spelling differs; align.mjs resolves it)");
   console.log(out.slice(0, 15).join("\n"));
 }
-console.log(`\nnext: read script/cues.md (word times) and API.md (kit helpers), write scripts/scenes/_plan.cjs (a call to L.plan; API.md "plan"), write scripts/scenes/NN-<id>.cjs per scene, then node "${path.join(HERE, "verify.mjs")}" "${dir}"`);
+console.log(`\nword times: ${path.join(dir, "script/cues.md")}. That is the last audio step; what comes next is in workflow/1-setup.md`);

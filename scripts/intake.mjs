@@ -1,6 +1,6 @@
-// Step 1b. Fetch everything the script can be based on: repo metadata, README, image list, releases.
+// Fetch everything the script can be based on: repo metadata, README, image list, releases.
 // Usage: node intake.mjs <projectDir>
-// Writes research/repo.json, research/README.md, research/images.json and a facts.md skeleton (never overwrites facts.md).
+// Writes research/repo.json, research/README.md and research/images.json.
 import fs from "node:fs";
 import path from "node:path";
 import { projectDir, rd, wr, run, ok, fail } from "./_common.mjs";
@@ -47,21 +47,5 @@ fs.writeFileSync(path.join(dir, "research/README.md"), readme);
 reel.title = meta.name;
 wr(path.join(dir, "script/reel.json"), reel);
 
-const facts = path.join(dir, "research/facts.md");
-if (!fs.existsSync(facts)) fs.writeFileSync(facts, `# Facts: ${meta.full_name}
-Every line needs a source (README line / section, docs URL, or repo.json field). The script may only use these.
-
-- What it is: ${meta.description || "?"}  (repo description)
-- Licence: ${repo.license || "none listed"}  (repo.json)
-- Platforms: ?
-- Who it's for: ?
-- How it works, step 1: ?
-- How it works, step 2 (the smart part): ?
-- One concrete number or example: ?
-- Reliability / safety / edge case: ?
-- Use cases (4-5, named): ?
-- Trust points (local, no account, free...): ?
-- Real UI screenshot candidates (from images.json / docs): ?
-`);
 ok(`${meta.full_name}: ★${repo.stars}, ${repo.license || "no licence"}, README ${readme.length} chars, ${imgs.length} image(s) + ${stack.length} stack logo(s), ${releases.length} release(s)`);
 imgs.slice(0, 12).forEach((x) => console.log(`  img: ${x.alt || "(no alt)"} -> ${x.src}`));
